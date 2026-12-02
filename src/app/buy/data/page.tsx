@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import AppLayout from '@/components/AppLayout';
-import { Loader2, AlertTriangle, CheckCircle2, Wallet, RefreshCw, CreditCard, Zap } from 'lucide-react';
+import { Loader2, AlertTriangle, CheckCircle2, Wallet, RefreshCw, CreditCard, Zap, Star } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { dataServices } from '@/lib/servicesData';
 import Link from 'next/link';
@@ -35,15 +35,38 @@ export default function BuyData() {
 
   // Live API Plans
   const [apiPlans, setApiPlans] = useState<Plan[]>([]);
+  const [agentRef, setAgentRef] = useState<string | null>(null);
+  const [agentStoreName, setAgentStoreName] = useState<string | null>(null);
+  const [agentCustomPrices, setAgentCustomPrices] = useState<Record<string, number>>({});
 
-  // Check for Paystack callback return
+  // Check for Paystack callback return & Agent Referral
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const params = new URLSearchParams(window.location.search);
-    const ref = params.get('reference') || params.get('ref') || params.get('trxref');
-    if (ref && ref !== 'PAYSTACK_REF') {
+    const refParam = params.get('agent') || params.get('ref') || params.get('referral');
+    const isPaymentRef = refParam && (refParam.startsWith('ORDER_') || refParam.startsWith('WAL_') || refParam.length > 20);
+
+    const activeRef = refParam && !isPaymentRef
+      ? refParam
+      : (sessionStorage.getItem('referral_ref') || localStorage.getItem('referral_ref'));
+
+    if (activeRef) {
+      setAgentRef(activeRef);
+      sessionStorage.setItem('referral_ref', activeRef);
+      localStorage.setItem('referral_ref', activeRef);
+      fetch(`/api/agent/store-info?ref=${encodeURIComponent(activeRef)}`)
+        .then((r) => r.json())
+        .then((d) => {
+          if (d?.agent?.business_name) setAgentStoreName(d.agent.business_name);
+          if (d?.custom_prices) setAgentCustomPrices(d.custom_prices);
+        })
+        .catch(() => {});
+    }
+
+    const payRef = params.get('reference') || params.get('trxref') || (isPaymentRef ? refParam : null);
+    if (payRef && payRef !== 'PAYSTACK_REF') {
       setLoading(true);
-      fetch(`/api/paystack/verify?reference=${encodeURIComponent(ref)}`)
+      fetch(`/api/paystack/verify?reference=${encodeURIComponent(payRef)}`)
         .then((res) => res.json())
         .then((data) => {
           setLoading(false);
@@ -51,7 +74,7 @@ export default function BuyData() {
             const isDelivered = data.orderDispatched || data.status === 'delivered';
             setMessage({
               type: isDelivered ? 'success' : 'info',
-              text: data.message || `Payment verified (Ref: ${ref})! Your data bundle order has been placed.`,
+              text: data.message || `Payment verified (Ref: ${payRef})! Your data bundle order has been placed.`,
             });
           } else {
             setMessage({
@@ -64,7 +87,7 @@ export default function BuyData() {
           setLoading(false);
           setMessage({
             type: 'info',
-            text: `Payment received (Ref: ${ref}). Order fulfillment status is being confirmed with the carrier.`,
+            text: `Payment received (Ref: ${payRef}). Order fulfillment status is being confirmed with the carrier.`,
           });
         });
     }
@@ -145,13 +168,18 @@ export default function BuyData() {
   }, []);
 
   const currentNetworkPlans = network
-    ? apiPlans.filter((p) => {
-        const netLower = p.network.toLowerCase();
-        if (network === 'AirtelTigo') return netLower.includes('airtel') || netLower.includes('at');
-        if (network === 'Telecel') return netLower.includes('telecel') || netLower.includes('voda');
-        if (network === 'MTN') return netLower.includes('mtn') || netLower.includes('yello');
-        return false;
-      })
+    ? apiPlans
+        .filter((p) => {
+          const netLower = p.network.toLowerCase();
+          if (network === 'AirtelTigo') return netLower.includes('airtel') || netLower.includes('at');
+          if (network === 'Telecel') return netLower.includes('telecel') || netLower.includes('voda');
+          if (network === 'MTN') return netLower.includes('mtn') || netLower.includes('yello');
+          return false;
+        })
+        .map((p) => ({
+          ...p,
+          price: agentCustomPrices[String(p.id)] ?? p.price,
+        }))
     : [];
 
   const selectedPlan = currentNetworkPlans.find((p) => p.id === selectedPlanId);
@@ -258,9 +286,18 @@ export default function BuyData() {
   return (
     <AppLayout userName={userName} userRole="customer">
       <div style={{ maxWidth: '620px', margin: '0 auto' }}>
+        {agentRef && (
+          <div style={{ marginBottom: '1.25rem', padding: '0.85rem 1.1rem', background: 'rgba(250,204,21,0.1)', border: '1px solid rgba(250,204,21,0.3)', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.88rem', fontWeight: 700, color: 'var(--color-text-primary)' }}>
+              <Star size={16} color="#FACC15" fill="#FACC15" />
+              <span>Agent Store: <strong style={{ color: '#FACC15' }}>{agentStoreName || agentRef}</strong></span>
+            </div>
+            <span style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)' }}>Verified Reseller</span>
+          </div>
+        )}
         <div style={{ marginBottom: '1.5rem' }}>
           <h1 style={{ fontSize: '1.5rem', fontWeight: 800, marginBottom: '0.25rem', color: 'var(--color-text-primary)' }}>
-            🌐 Buy Data Bundle Instantly
+            🌐 {agentStoreName ? `${agentStoreName} — Buy Data Bundle` : 'Buy Data Bundle Instantly'}
           </h1>
           <p style={{ color: 'var(--color-text-muted)', fontSize: '0.875rem' }}>
             Direct checkout enabled. Pay instantly with MTN MoMo, Telecel Cash, AT Money, or card — no wallet pre-funding required.

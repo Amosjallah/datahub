@@ -3,7 +3,7 @@
 import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { User, Mail, Lock, Phone, Loader2, ArrowRight, Star, Copy, Check, Share2, MessageCircle } from 'lucide-react';
+import { User, Mail, Lock, Phone, Loader2, ArrowRight, Star, Copy, Check, Share2, MessageCircle, Eye, EyeOff } from 'lucide-react';
 import Logo from '@/components/Logo';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 
@@ -11,6 +11,7 @@ function RegisterInner() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [phone, setPhone] = useState('');
   const [businessName, setBusinessName] = useState('');
   const [loading, setLoading] = useState(false);
@@ -123,7 +124,7 @@ function RegisterInner() {
       // If registered as an agent, show the agent referral link card immediately
       if (isAgentMode && result.referralCode) {
         sessionStorage.removeItem('referral_ref');
-        const refLink = result.referralLink || `${window.location.origin}/buy?ref=${result.referralCode}`;
+        const refLink = `${window.location.origin}/buy?ref=${result.referralCode}`;
         setAgentRegisteredData({
           referralCode: result.referralCode,
           referralLink: refLink,
@@ -428,7 +429,7 @@ function RegisterInner() {
                 </a>
 
                 <a
-                  href={`https://wa.me/?text=${encodeURIComponent(`🇬🇭 Buy cheap MTN, Telecel & AirtelTigo data bundles directly from my store!\n\nNon-expiry packages at the best wholesale rates.\n\nOrder now:\n${agentRegisteredData.referralLink}`)}`}
+                  href={`https://wa.me/?text=${encodeURIComponent(`🇬🇭 Buy cheap MTN, Telecel & AirtelTigo data bundles from ${businessName.trim() || 'my store'}!\n\nNon-expiry packages at the best wholesale rates.\n\nOrder now:\n${agentRegisteredData.referralLink}`)}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="btn btn-primary"
@@ -613,14 +614,35 @@ function RegisterInner() {
                   <div style={{ position: 'relative' }}>
                     <Lock size={18} style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#6B7280' }} />
                     <input
-                      type="password"
+                      type={showPassword ? 'text' : 'password'}
                       required
                       placeholder="••••••••"
                       className="form-input"
-                      style={{ paddingLeft: '2.75rem', backgroundColor: '#0F172A', borderColor: 'rgba(255,255,255,0.08)' }}
+                      style={{ paddingLeft: '2.75rem', paddingRight: '2.75rem', backgroundColor: '#0F172A', borderColor: 'rgba(255,255,255,0.08)' }}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                     />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      style={{
+                        position: 'absolute',
+                        right: '0.85rem',
+                        top: '50%',
+                        transform: 'translateY(-50%)',
+                        background: 'none',
+                        border: 'none',
+                        color: '#9CA3AF',
+                        cursor: 'pointer',
+                        padding: '0.2rem',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                    </button>
                   </div>
                 </div>
 

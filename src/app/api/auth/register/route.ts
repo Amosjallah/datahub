@@ -36,8 +36,9 @@ export async function POST(request: Request) {
       );
     }
 
-    const referralCode = generateReferralCode(name || email.split('@')[0]);
-    const siteUrl = process.env.NEXT_PUBLIC_APP_URL || process.env.NEXT_PUBLIC_SITE_URL || 'https://quicknetdata.com';
+    const referralCode = generateReferralCode(cleanBusinessName || name || email.split('@')[0]);
+    const requestOrigin = (() => { try { return new URL(request.url).origin; } catch { return ''; } })();
+    const siteUrl = process.env.NEXT_PUBLIC_APP_URL || process.env.NEXT_PUBLIC_SITE_URL || requestOrigin || 'https://quicknetdata.com';
     const referralLink = `${siteUrl}/buy?ref=${referralCode}`;
     const whatsappChannelUrl = 'https://whatsapp.com/channel/0029VbDOaIr6LwHnzdP4Rs0k';
 
@@ -51,9 +52,11 @@ export async function POST(request: Request) {
           phone: cleanPhone,
           role: assignedRole,
           referral_code: referralCode,
+          business_name: assignedRole === 'agent' ? cleanBusinessName : undefined,
         },
         referralCode,
         referralLink,
+        businessName: assignedRole === 'agent' ? cleanBusinessName : undefined,
         whatsappChannelUrl: assignedRole === 'agent' ? whatsappChannelUrl : undefined,
         session: null,
         message: 'Agent registered in demo mode.',
@@ -72,6 +75,7 @@ export async function POST(request: Request) {
           role: assignedRole,
           referral_code: referralCode,
           referred_by: referred_by || null,
+          business_name: assignedRole === 'agent' ? cleanBusinessName : null,
         },
       },
     });
@@ -101,9 +105,9 @@ export async function POST(request: Request) {
         });
       } catch (_) {}
 
-      // 2. Upsert profile in users table
+      // 2. Upsert profile in users table (fallback without optional v2 columns if migration pending)
       try {
-        await supabase.from('users').upsert({
+        const { error: upsertErr } = await supabase.from('users').upsert({
           id: data.user.id,
           email: email.trim(),
           full_name: name ? name.trim() : '',
@@ -113,11 +117,21 @@ export async function POST(request: Request) {
           referred_by: referred_by || null,
           business_name: cleanBusinessName || null,
         }, { onConflict: 'id' });
+        if (upsertErr) {
+          await supabase.from('users').upsert({
+            id: data.user.id,
+            email: email.trim(),
+            full_name: name ? name.trim() : '',
+            phone: cleanPhone,
+            role: assignedRole,
+          }, { onConflict: 'id' });
+        }
       } catch (_) {}
 
       // 3. If registering as an agent, send referral link via SMS to agent's phone
       if (assignedRole === 'agent' && cleanPhone) {
-        const smsMessage = `Welcome to QuickNet Data! 🎉\nYour agent store link is:\n${referralLink}\n\nJoin our Agents WhatsApp Channel for updates:\n${whatsappChannelUrl}\n\nReferral Code: ${referralCode}`;
+        const storeLabel = cleanBusinessName ? `${cleanBusinessName}'s store` : 'your agent store';
+        const smsMessage = `Welcome to QuickNet Data! 🎉\nShare ${storeLabel} link with customers:\n${referralLink}\n\nJoin our Agents WhatsApp Channel for updates:\n${whatsappChannelUrl}\n\nReferral Code: ${referralCode}`;
         
         try {
           smsResult = await sendSms({

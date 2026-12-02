@@ -15,9 +15,10 @@ interface AppLayoutProps {
   children: React.ReactNode;
   userRole?: 'customer' | 'agent' | 'admin' | 'super_admin';
   userName?: string;
+  balance?: number;
 }
 
-export default function AppLayout({ children, userRole = 'customer', userName = 'User' }: AppLayoutProps) {
+export default function AppLayout({ children, userRole = 'customer', userName = 'User', balance }: AppLayoutProps) {
   const pathname = usePathname();
   const router = useRouter();
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -79,7 +80,17 @@ export default function AppLayout({ children, userRole = 'customer', userName = 
   if (isAdmin) tagline = 'Admin Panel';
 
   // Topbar wallet balance widget configurations (GHC currency symbol: GH₵)
-  const walletBalanceText = (isAgent || isAdmin) ? 'GH₵0.00' : 'GH₵0.00';
+  const walletBalanceText = balance !== undefined
+    ? `GH₵${balance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+    : 'GH₵0.00';
+
+  const initials = (userName || 'User')
+    .trim()
+    .split(/\s+/)
+    .map((part) => part[0] || '')
+    .join('')
+    .slice(0, 2)
+    .toUpperCase() || 'U';
 
   // Bottom card configs
   let promoTitle = 'Earn more with';
@@ -170,11 +181,11 @@ export default function AppLayout({ children, userRole = 'customer', userName = 
                 fontWeight: 700, fontSize: '0.825rem', color: 'var(--color-brand-primary)'
               }}
             >
-              AA
+              {initials}
             </div>
-            {isAdmin && (
+            {(isAdmin || (isAgent && userName && userName !== 'Agent')) && (
               <span style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', fontSize: '0.85rem', color: 'var(--color-text-secondary)', fontWeight: 600 }}>
-                Admin <ChevronDown size={14} style={{ opacity: 0.6 }} />
+                {isAdmin ? 'Admin' : userName} <ChevronDown size={14} style={{ opacity: 0.6 }} />
               </span>
             )}
           </div>

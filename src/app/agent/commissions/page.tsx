@@ -1,26 +1,82 @@
 'use client';
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
 import AppLayout from '@/components/AppLayout';
 import ProviderIcon from '@/components/ProviderIcon';
-import { Award, ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
+import { supabase, isSupabaseConfigured } from '@/lib/supabase';
+
+interface CommissionEntry {
+  date: string;
+  orderId: string;
+  customer: string;
+  service: string;
+  type: string;
+  commission: string;
+}
 
 export default function AgentCommissions() {
+  const [businessName, setBusinessName] = useState('Agent');
+  const [balance, setBalance] = useState(0);
+  const [commissionsTotal, setCommissionsTotal] = useState(0);
+  const [commissions, setCommissions] = useState<CommissionEntry[]>([]);
+
+  useEffect(() => {
+    async function loadData() {
+      if (!isSupabaseConfigured() || !supabase) return;
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) return;
+        const res = await fetch(`/api/agent/withdrawals?userId=${encodeURIComponent(user.id)}`);
+        const data = await res.json();
+        if (data?.success) {
+          setBalance(Number(data.balance || 0));
+          setCommissionsTotal(Number(data.commissionsTotal || 0));
+          if (data.businessName) setBusinessName(data.businessName);
+          const commRows = (data.transactions || [])
+            .filter((t: any) => t.type === 'commission')
+            .map((t: any) => ({
+              date: new Date(t.created_at).toLocaleDateString('en-GH'),
+              orderId: t.reference || t.id,
+              customer: t.description || 'Customer Order',
+              service: 'Data Bundle',
+              type: 'Storefront Margin',
+              commission: `GH₵${Math.abs(Number(t.amount || 0)).toFixed(2)}`,
+            }));
+          setCommissions(commRows);
+        }
+      } catch (err) {
+        console.warn('[AgentCommissions] Load notice:', err);
+      }
+    }
+    loadData();
+  }, []);
+
   const stats = [
-    { label: 'Unpaid Commission Balance', val: 'GH₵0.00' },
-    { label: 'Accumulated Earnings', val: 'GH₵0.00' },
+    { label: 'Withdrawable Balance', val: `GH₵${balance.toFixed(2)}` },
+    { label: 'Accumulated Commissions', val: `GH₵${commissionsTotal.toFixed(2)}` },
     { label: 'Sub-agent Referral Royalties', val: 'GH₵0.00' },
   ];
 
-  const commissions: Array<{ date: string; orderId: string; customer: string; service: string; type: string; commission: string }> = [];
-
   return (
-    <AppLayout userName="Agent" userRole="agent">
+    <AppLayout userName={businessName} userRole="agent" balance={balance}>
       <div className="animate-fade-up">
         {/* Header */}
-        <div style={{ marginBottom: '2rem' }}>
-          <h1 style={{ fontSize: '1.4rem', fontWeight: 800 }}>🏅 Reseller Commissions</h1>
-          <p style={{ color: 'var(--color-text-muted)', fontSize: '0.85rem' }}>View commission logs, referral bonuses, and trigger direct wallet payouts.</p>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '2rem' }}>
+          <div>
+            <h1 style={{ fontSize: '1.4rem', fontWeight: 800 }}>🏅 Reseller Commissions</h1>
+            <p style={{ color: 'var(--color-text-muted)', fontSize: '0.85rem' }}>
+              View your storefront margins, referral bonuses, and withdraw your earnings to Mobile Money or Bank.
+            </p>
+          </div>
+          <Link
+            href="/agent/wallet"
+            className="btn btn-primary"
+            style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontWeight: 700 }}
+          >
+            Withdraw Earnings <ArrowUpRight size={16} />
+          </Link>
         </div>
 
         {/* Stats Grid */}

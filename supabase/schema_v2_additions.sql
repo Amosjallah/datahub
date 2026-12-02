@@ -117,3 +117,37 @@ BEGIN
     CREATE POLICY "Allow public update admin_notifications" ON public.admin_notifications FOR UPDATE USING (true);
   END IF;
 END $$;
+
+-- 7. Agent & Reseller Withdrawal Requests Table
+CREATE TABLE IF NOT EXISTS public.withdrawal_requests (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+  wallet_id TEXT REFERENCES public.wallets(id) ON DELETE SET NULL,
+  amount NUMERIC(14, 2) NOT NULL CHECK (amount > 0),
+  payout_method TEXT NOT NULL CHECK (payout_method IN ('mtn_momo', 'telecel_cash', 'at_money', 'bank_transfer')),
+  account_number TEXT NOT NULL,
+  account_name TEXT NOT NULL,
+  bank_name TEXT,
+  status TEXT DEFAULT 'pending' CHECK (status IN ('pending', 'processing', 'paid', 'rejected')),
+  reference TEXT UNIQUE NOT NULL,
+  admin_note TEXT,
+  processed_by UUID REFERENCES public.users(id) ON DELETE SET NULL,
+  processed_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+ALTER TABLE public.withdrawal_requests ENABLE ROW LEVEL SECURITY;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE policyname = 'Allow public select withdrawal_requests') THEN
+    CREATE POLICY "Allow public select withdrawal_requests" ON public.withdrawal_requests FOR SELECT USING (true);
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE policyname = 'Allow public insert withdrawal_requests') THEN
+    CREATE POLICY "Allow public insert withdrawal_requests" ON public.withdrawal_requests FOR INSERT WITH CHECK (true);
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE policyname = 'Allow public update withdrawal_requests') THEN
+    CREATE POLICY "Allow public update withdrawal_requests" ON public.withdrawal_requests FOR UPDATE USING (true);
+  END IF;
+END $$;

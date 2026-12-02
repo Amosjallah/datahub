@@ -11,6 +11,7 @@ import {
 
 export default function AdminDashboard() {
   const [pendingApiCount, setPendingApiCount] = useState(0);
+  const [pendingWithdrawalsCount, setPendingWithdrawalsCount] = useState(0);
 
   useEffect(() => {
     fetch('/api/admin/api-requests?status=pending')
@@ -18,6 +19,15 @@ export default function AdminDashboard() {
       .then((data) => {
         if (Array.isArray(data?.requests)) {
           setPendingApiCount(data.requests.length);
+        }
+      })
+      .catch(() => {});
+
+    fetch('/api/admin/withdrawals?status=pending')
+      .then((res) => res.json())
+      .then((data) => {
+        if (Array.isArray(data?.withdrawals)) {
+          setPendingWithdrawalsCount(data.withdrawals.length);
         }
       })
       .catch(() => {});
@@ -66,6 +76,26 @@ export default function AdminDashboard() {
             </div>
             <Link href="/admin/api-users" className="btn btn-primary" style={{ padding: '0.5rem 1rem', fontSize: '0.82rem', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
               <Key size={14} /> Review API Requests
+            </Link>
+          </div>
+        )}
+
+        {/* Pending Agent Withdrawal Notification Banner */}
+        {pendingWithdrawalsCount > 0 && (
+          <div style={{ marginBottom: '1.5rem', padding: '1rem 1.25rem', borderRadius: '14px', backgroundColor: 'rgba(16,185,129,0.1)', border: '1px solid rgba(16,185,129,0.35)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+              <Wallet size={20} style={{ color: '#10B981', flexShrink: 0 }} />
+              <div>
+                <div style={{ fontWeight: 800, fontSize: '0.92rem', color: 'var(--color-text-primary)' }}>
+                  {pendingWithdrawalsCount} Pending Agent Withdrawal {pendingWithdrawalsCount === 1 ? 'Request' : 'Requests'}
+                </div>
+                <div style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)' }}>
+                  Review requested MoMo / Bank payouts and mark settled or reject to refund.
+                </div>
+              </div>
+            </div>
+            <Link href="/admin/wallets" className="btn btn-primary" style={{ padding: '0.5rem 1rem', fontSize: '0.82rem', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+              <Wallet size={14} /> Review Withdrawals
             </Link>
           </div>
         )}

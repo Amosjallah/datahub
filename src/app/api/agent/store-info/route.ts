@@ -19,20 +19,46 @@ export async function GET(request: Request) {
 
   try {
     const supabase = createAdminClient();
+    const cleanRef = ref.trim();
+
+    // Try public.users table first (case-insensitive referral code match)
+    let agentRow: { id: string; full_name?: string | null; business_name?: string | null; referral_code?: string | null } | null = null;
     const { data, error } = await supabase
       .from('users')
       .select('id, full_name, business_name, referral_code')
-      .eq('referral_code', ref)
+      .ilike('referral_code', cleanRef)
       .maybeSingle();
 
-    if (error || !data) {
+    if (!error && data) {
+      agentRow = data;
+    }
+
+    // Fallback to auth.users metadata if users row missing or missing business_name
+    if (!agentRow || !agentRow.business_name) {
+      try {
+        const { data: authList } = await supabase.auth.admin.listUsers({ perPage: 500 });
+        const matchedAuth = authList?.users?.find(
+          (u: any) => String(u.user_metadata?.referral_code || '').toLowerCase() === cleanRef.toLowerCase()
+        );
+        if (matchedAuth) {
+          agentRow = {
+            id: agentRow?.id || matchedAuth.id,
+            full_name: agentRow?.full_name || matchedAuth.user_metadata?.full_name || '',
+            business_name: agentRow?.business_name || matchedAuth.user_metadata?.business_name || matchedAuth.user_metadata?.full_name || '',
+            referral_code: agentRow?.referral_code || matchedAuth.user_metadata?.referral_code || cleanRef,
+          };
+        }
+      } catch (_) {}
+    }
+
+    if (!agentRow) {
       return NextResponse.json({ agent: null, custom_prices: {} });
     }
 
     const { data: pricingRows } = await supabase
       .from('agent_pricing')
       .select('service_id, custom_price')
-      .eq('agent_id', data.id);
+      .eq('agent_id', agentRow.id);
 
     const custom_prices: Record<string, number> = {};
     (pricingRows || []).forEach((row: { service_id: string; custom_price: number }) => {
@@ -41,9 +67,9 @@ export async function GET(request: Request) {
 
     return NextResponse.json({
       agent: {
-        business_name: data.business_name || data.full_name || 'QuickNet Store',
-        full_name: data.full_name,
-        referral_code: data.referral_code,
+        business_name: agentRow.business_name || agentRow.full_name || 'QuickNet Store',
+        full_name: agentRow.full_name || '',
+        referral_code: agentRow.referral_code || cleanRef,
       },
       custom_prices,
     });

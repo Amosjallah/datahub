@@ -304,14 +304,16 @@ export default function Buy() {
           )}
 
           <div style={{ textAlign: 'center', marginBottom: '2.5rem' }}>
-            <span style={{ color: '#FACC15', textTransform: 'uppercase', fontSize: '0.75rem', fontWeight: 800, letterSpacing: '0.12em', display: 'block', marginBottom: '0.5rem' }}>
-              Direct MoMo Deduction & Instant Delivery
+            <span style={{ color: '#FACC15', textTransform: 'uppercase', fontSize: '0.78rem', fontWeight: 800, letterSpacing: '0.12em', display: 'block', marginBottom: '0.5rem' }}>
+              {agentStoreName ? `Welcome to ${agentStoreName}` : 'Direct MoMo Deduction & Instant Delivery'}
             </span>
             <h1 style={{ fontSize: 'clamp(2rem, 5vw, 2.8rem)', fontWeight: 800, color: '#FFFFFF', marginBottom: '0.75rem', letterSpacing: '-0.02em' }}>
-              DIRECT PURCHASE PORTAL
+              {agentStoreName ? agentStoreName.toUpperCase() : 'DIRECT PURCHASE PORTAL'}
             </h1>
             <p style={{ color: '#9CA3AF', fontSize: '1.02rem', maxWidth: '640px', margin: '0 auto' }}>
-              Buy MTN, Telecel, or AirtelTigo data bundles via Paystack MoMo or Card — delivered instantly via DatamartGH.
+              {agentStoreName
+                ? `Official partner storefront for ${agentStoreName}. Buy MTN, Telecel, or AirtelTigo data bundles via Paystack MoMo or Card with instant delivery.`
+                : 'Buy MTN, Telecel, or AirtelTigo data bundles via Paystack MoMo or Card — delivered instantly via DatamartGH.'}
             </p>
           </div>
 

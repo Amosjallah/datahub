@@ -35,6 +35,8 @@ export default function AgentDashboard() {
   // Referral & Store link state
   const [referralCode, setReferralCode] = useState('');
   const [referralLink, setReferralLink] = useState('');
+  const [businessName, setBusinessName] = useState('');
+  const [agentName, setAgentName] = useState('Agent');
   const [copiedLink, setCopiedLink] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
 
@@ -69,27 +71,45 @@ export default function AgentDashboard() {
   const [walletBalance, setWalletBalance] = useState<number>(0);
   const [recentSales, setRecentSales] = useState<SaleItem[]>([]);
 
-  // Fetch agent's real referral code if logged in
+  // Fetch agent's real referral code, business name & wallet balance if logged in
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const origin = window.location.origin;
-      setReferralLink(`${origin}/buy?ref=${referralCode}`);
-    }
-
     async function loadAgentProfile() {
       if (!isSupabaseConfigured() || !supabase) return;
       try {
         const { data: { user } } = await supabase.auth.getUser();
         if (user) {
+          const metaBiz = user.user_metadata?.business_name || '';
+          const metaName = user.user_metadata?.full_name || user.email?.split('@')[0] || 'Agent';
+          const metaRef = user.user_metadata?.referral_code || '';
+
           const { data: profile } = await supabase
             .from('users')
-            .select('referral_code, full_name')
+            .select('referral_code, full_name, business_name')
             .eq('id', user.id)
             .maybeSingle();
 
-          if (profile?.referral_code) {
-            setReferralCode(profile.referral_code);
-            setReferralLink(`${window.location.origin}/buy?ref=${profile.referral_code}`);
+          const resolvedName = profile?.full_name || metaName;
+          const resolvedBiz = profile?.business_name || metaBiz || resolvedName;
+          const resolvedRef = profile?.referral_code || metaRef;
+
+          setAgentName(resolvedName);
+          setBusinessName(resolvedBiz);
+
+          if (resolvedRef) {
+            setReferralCode(resolvedRef);
+            if (typeof window !== 'undefined') {
+              setReferralLink(`${window.location.origin}/buy?ref=${resolvedRef}`);
+            }
+          }
+
+          const { data: wallet } = await supabase
+            .from('wallets')
+            .select('cached_balance')
+            .eq('user_id', user.id)
+            .maybeSingle();
+
+          if (wallet && wallet.cached_balance !== undefined) {
+            setWalletBalance(Number(wallet.cached_balance) || 0);
           }
         }
       } catch (err) {
@@ -97,7 +117,7 @@ export default function AgentDashboard() {
       }
     }
     loadAgentProfile();
-  }, [referralCode]);
+  }, []);
 
   // Copy referral link
   const handleCopyLink = () => {
@@ -119,10 +139,11 @@ export default function AgentDashboard() {
 
   // Share on WhatsApp
   const handleShareWhatsApp = () => {
+    const storeTitle = businessName ? `*${businessName}*` : 'my partner store';
     const text = encodeURIComponent(
-      `🇬🇭 Buy cheap data bundles, airtime & pay bills instantly!\n\n` +
+      `🇬🇭 Buy cheap data bundles, airtime & pay bills from ${storeTitle}!\n\n` +
       `🔥 MTN, Telecel & AT (AirtelTigo) at the cheapest rates.\n` +
-      `Order directly via my partner store link:\n${referralLink}`
+      `Order directly via my store link:\n${referralLink}`
     );
     window.open(`https://wa.me/?text=${text}`, '_blank');
   };
@@ -426,7 +447,7 @@ export default function AgentDashboard() {
   const chartData: { label: string; value: string; amount: string }[] = [];
 
   return (
-    <AppLayout userName="Agent" userRole="agent">
+    <AppLayout userName={businessName || agentName} userRole="agent" balance={walletBalance}>
       <div className="animate-fade-up">
 
         {/* 1. AGENT STOREFRONT & REFERRAL LINK CARD */}
@@ -442,19 +463,24 @@ export default function AgentDashboard() {
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem', marginBottom: '1rem' }}>
             <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.25rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.35rem', flexWrap: 'wrap' }}>
                 <span style={{ backgroundColor: '#FACC15', color: '#000', fontSize: '0.7rem', fontWeight: 800, padding: '0.15rem 0.5rem', borderRadius: '6px' }}>
                   ACTIVE STOREFRONT
                 </span>
+                {businessName && (
+                  <span style={{ backgroundColor: 'rgba(250,204,21,0.16)', color: '#FACC15', border: '1px solid rgba(250,204,21,0.35)', fontSize: '0.72rem', fontWeight: 700, padding: '0.15rem 0.6rem', borderRadius: '6px' }}>
+                    {businessName}
+                  </span>
+                )}
                 <span style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)' }}>
-                  Partner Code: <strong style={{ color: '#FACC15', fontFamily: 'monospace' }}>{referralCode}</strong>
+                  Partner Code: <strong style={{ color: '#FACC15', fontFamily: 'monospace' }}>{referralCode || '—'}</strong>
                 </span>
               </div>
               <h2 style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--color-text-primary)' }}>
-                Your Shareable Customer Storefront Link
+                {businessName ? `${businessName} — Customer Storefront Link` : 'Your Shareable Customer Storefront Link'}
               </h2>
               <p style={{ fontSize: '0.85rem', color: 'var(--color-text-muted)', maxWidth: '750px', marginTop: '0.25rem' }}>
-                Share this link with customers. When they visit, they can order single data packages (MTN, Telecel, AT), airtime, utility bills, TV, or bulk orders. All purchases deliver instantly and your commissions credit automatically!
+                Share this link with customers. When they visit, they will see <strong style={{ color: 'var(--color-text-primary)' }}>{businessName || 'your store name'}</strong> and your custom prices. All purchases deliver instantly and your earnings credit automatically!
               </p>
             </div>
 
@@ -537,7 +563,7 @@ export default function AgentDashboard() {
               </div>
               <div style={{ fontSize: '0.72rem', color: '#34D399', display: 'flex', alignItems: 'center', gap: '0.25rem', fontWeight: 500 }}>
                 <Link href="/agent/wallet" style={{ color: 'var(--color-brand-primary)', textDecoration: 'none', fontWeight: 600 }}>
-                  Manage wallet &rarr;
+                  Withdraw &amp; manage wallet &rarr;
                 </Link>
               </div>
             </div>
