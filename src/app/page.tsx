@@ -181,8 +181,8 @@ export default function Home() {
                 color: '#FFFFFF',
                 marginBottom: '1.5rem'
               }}>
-                Buy data faster,<br />
-                <span style={{ color: '#FACC15' }}>smarter.</span>
+                Buy data &amp; airtime,<br />
+                <span style={{ color: '#FACC15' }}>instantly.</span>
               </h1>
 
               {/* Subheading */}
@@ -193,7 +193,7 @@ export default function Home() {
                 maxWidth: '550px',
                 marginBottom: '2rem'
               }}>
-                Open your agent's private store. Pay with MoMo. Receive in seconds across MTN, Telecel & AirtelTigo.
+                Open your agent&apos;s private store. Buy data bundles &amp; airtime top-ups with Mobile Money and receive in seconds across MTN, Telecel &amp; AirtelTigo.
               </p>
 
               {/* Key Values Checklist */}
@@ -208,29 +208,50 @@ export default function Home() {
                 </div>
               </div>
 
-              {/* Quick Actions */}
+              {/* Quick Actions: Data & Airtime */}
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '1.5rem', width: '100%', maxWidth: '460px' }}>
                 <Link
-                  href="/buy"
+                  href="/buy?service=data"
                   className="btn btn-primary"
                   style={{
                     flex: 1,
-                    minWidth: '200px',
+                    minWidth: '175px',
                     height: '46px',
                     borderRadius: '14px',
                     fontWeight: 800,
-                    fontSize: '0.95rem',
+                    fontSize: '0.92rem',
                     color: '#030712',
                     background: '#FACC15',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    gap: '0.5rem',
+                    gap: '0.45rem',
                     border: 'none',
                     boxShadow: '0 8px 24px rgba(250, 204, 21, 0.25)'
                   }}
                 >
-                  ⚡ Buy Data & Airtime Directly <ArrowRight size={16} />
+                  ⚡ Buy Data Bundles <ArrowRight size={15} />
+                </Link>
+                <Link
+                  href="/buy?service=airtime"
+                  className="btn btn-secondary"
+                  style={{
+                    flex: 1,
+                    minWidth: '165px',
+                    height: '46px',
+                    borderRadius: '14px',
+                    fontWeight: 800,
+                    fontSize: '0.92rem',
+                    color: '#FFFFFF',
+                    background: 'rgba(255,255,255,0.08)',
+                    border: '1px solid rgba(255,255,255,0.2)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '0.45rem',
+                  }}
+                >
+                  📱 Buy Airtime <ArrowRight size={15} />
                 </Link>
               </div>
 
@@ -357,10 +378,10 @@ export default function Home() {
           <div style={{ maxWidth: '600px', marginBottom: '4rem' }}>
             <span style={{ color: '#0066FF', fontSize: '0.78rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.12em', display: 'block', marginBottom: '0.5rem' }}>How it works</span>
             <h2 style={{ fontSize: 'clamp(1.75rem, 3.5vw, 2.5rem)', fontWeight: 900, color: '#0F172A', letterSpacing: '-0.025em', lineHeight: '1.2' }}>
-              From payment to data delivery in under 60 seconds.
+              From payment to data &amp; airtime delivery in under 60 seconds.
             </h2>
             <p style={{ color: '#64748B', fontSize: '0.95rem', marginTop: '0.75rem' }}>
-              No complicated reseller portals, no clunky USSD menus. Experience clean, direct transaction paths.
+              No complicated reseller portals, no clunky USSD menus. Buy data bundles and airtime top-ups through clean, direct transaction paths.
             </p>
           </div>
 
@@ -464,17 +485,12 @@ export default function Home() {
                     <Radio size={12} style={{ color: '#EAB308' }} /> 98% Stability
                   </span>
                 </div>
-                <div style={{ fontSize: '1.75rem', fontWeight: 900, color: '#0F172A', letterSpacing: '-0.02em', marginBottom: '0.25rem' }}>175 Bundles</div>
-                <div style={{ fontSize: '0.82rem', color: '#64748B', marginBottom: '1.5rem' }}>4G / 5G Broadband Ready</div>
+                <div style={{ fontSize: '1.6rem', fontWeight: 900, color: '#0F172A', letterSpacing: '-0.02em', marginBottom: '0.25rem' }}>Data &amp; Airtime</div>
+                <div style={{ fontSize: '0.82rem', color: '#64748B', marginBottom: '1.5rem' }}>Non-Expiry Data + Instant Airtime Top-Up</div>
                 
-                <div style={{ borderTop: '1px solid #F1F5F9', paddingTop: '1.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
-                  <div>
-                    <span style={{ fontSize: '0.62rem', fontWeight: 700, textTransform: 'uppercase', color: '#94A3B8', letterSpacing: '0.05em' }}>From</span>
-                    <div style={{ fontSize: '1.3rem', fontWeight: 900, color: '#0F172A', lineHeight: 1.1 }}>₵5.50</div>
-                  </div>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', fontSize: '0.72rem', fontWeight: 700, color: '#10B981' }}>
-                    <Zap size={12} /> Instant Delivery
-                  </span>
+                <div style={{ borderTop: '1px solid #F1F5F9', paddingTop: '1.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
+                  <Link href="/buy?service=data&network=YELLO" style={{ fontSize: '0.78rem', fontWeight: 800, color: '#0066FF', textDecoration: 'none' }}>Buy Data &rarr;</Link>
+                  <Link href="/buy?service=airtime&network=MTN" style={{ fontSize: '0.78rem', fontWeight: 800, color: '#10B981', textDecoration: 'none' }}>Buy Airtime &rarr;</Link>
                 </div>
               </div>
             </div>
@@ -489,17 +505,12 @@ export default function Home() {
                     <Radio size={12} style={{ color: '#EF4444' }} /> 92% Stability
                   </span>
                 </div>
-                <div style={{ fontSize: '1.75rem', fontWeight: 900, color: '#0F172A', letterSpacing: '-0.02em', marginBottom: '0.25rem' }}>109 Bundles</div>
-                <div style={{ fontSize: '0.82rem', color: '#64748B', marginBottom: '1.5rem' }}>4G Nationwide Network</div>
+                <div style={{ fontSize: '1.6rem', fontWeight: 900, color: '#0F172A', letterSpacing: '-0.02em', marginBottom: '0.25rem' }}>Data &amp; Airtime</div>
+                <div style={{ fontSize: '0.82rem', color: '#64748B', marginBottom: '1.5rem' }}>4G Bundles + Instant Airtime Top-Up</div>
                 
-                <div style={{ borderTop: '1px solid #F1F5F9', paddingTop: '1.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
-                  <div>
-                    <span style={{ fontSize: '0.62rem', fontWeight: 700, textTransform: 'uppercase', color: '#94A3B8', letterSpacing: '0.05em' }}>From</span>
-                    <div style={{ fontSize: '1.3rem', fontWeight: 900, color: '#0F172A', lineHeight: 1.1 }}>₵13.00</div>
-                  </div>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', fontSize: '0.72rem', fontWeight: 700, color: '#10B981' }}>
-                    <Zap size={12} /> Instant Delivery
-                  </span>
+                <div style={{ borderTop: '1px solid #F1F5F9', paddingTop: '1.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
+                  <Link href="/buy?service=data&network=TELECEL" style={{ fontSize: '0.78rem', fontWeight: 800, color: '#0066FF', textDecoration: 'none' }}>Buy Data &rarr;</Link>
+                  <Link href="/buy?service=airtime&network=Telecel" style={{ fontSize: '0.78rem', fontWeight: 800, color: '#10B981', textDecoration: 'none' }}>Buy Airtime &rarr;</Link>
                 </div>
               </div>
             </div>
@@ -514,17 +525,12 @@ export default function Home() {
                     <Radio size={12} style={{ color: '#06B6D4' }} /> 88% Stability
                   </span>
                 </div>
-                <div style={{ fontSize: '1.75rem', fontWeight: 900, color: '#0F172A', letterSpacing: '-0.02em', marginBottom: '0.25rem' }}>35 Bundles</div>
-                <div style={{ fontSize: '0.82rem', color: '#64748B', marginBottom: '1.5rem' }}>4G Nationwide Coverage</div>
+                <div style={{ fontSize: '1.6rem', fontWeight: 900, color: '#0F172A', letterSpacing: '-0.02em', marginBottom: '0.25rem' }}>Data &amp; Airtime</div>
+                <div style={{ fontSize: '0.82rem', color: '#64748B', marginBottom: '1.5rem' }}>Nationwide Data + Instant Airtime Top-Up</div>
                 
-                <div style={{ borderTop: '1px solid #F1F5F9', paddingTop: '1.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
-                  <div>
-                    <span style={{ fontSize: '0.62rem', fontWeight: 700, textTransform: 'uppercase', color: '#94A3B8', letterSpacing: '0.05em' }}>From</span>
-                    <div style={{ fontSize: '1.3rem', fontWeight: 900, color: '#0F172A', lineHeight: 1.1 }}>₵8.00</div>
-                  </div>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', fontSize: '0.72rem', fontWeight: 700, color: '#10B981' }}>
-                    <Zap size={12} /> Instant Delivery
-                  </span>
+                <div style={{ borderTop: '1px solid #F1F5F9', paddingTop: '1.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
+                  <Link href="/buy?service=data&network=AT" style={{ fontSize: '0.78rem', fontWeight: 800, color: '#0066FF', textDecoration: 'none' }}>Buy Data &rarr;</Link>
+                  <Link href="/buy?service=airtime&network=AirtelTigo" style={{ fontSize: '0.78rem', fontWeight: 800, color: '#10B981', textDecoration: 'none' }}>Buy Airtime &rarr;</Link>
                 </div>
               </div>
             </div>
@@ -585,56 +591,64 @@ export default function Home() {
                 desc: 'High-speed MTN corporate gifting, SME, and Turbo bundles. Activated on recipients\' lines in 3 seconds.', 
                 icon: '🟡', label: 'MTN Ghana',
                 accentColor: '#FFCC00', labelBg: 'rgba(255,204,0,0.12)', labelText: '#D4A700',
-                borderAccent: 'rgba(255,204,0,0.2)'
+                borderAccent: 'rgba(255,204,0,0.2)',
+                href: '/buy?service=data&network=YELLO', cta: 'Buy MTN Data'
               },
               { 
                 title: 'Telecel Data Bundles', 
                 desc: 'Instant internet packages for Telecel mobile numbers, prepaid SIMs, and router devices.', 
                 icon: '🔴', label: 'Telecel GH',
                 accentColor: '#E4062C', labelBg: 'rgba(228,6,44,0.12)', labelText: '#F05070',
-                borderAccent: 'rgba(228,6,44,0.2)'
+                borderAccent: 'rgba(228,6,44,0.2)',
+                href: '/buy?service=data&network=TELECEL', cta: 'Buy Telecel Data'
               },
               { 
                 title: 'AirtelTigo Data Bundles', 
                 desc: 'Fast, discounted AT data packages. Real-time ledger confirmations with instant delivery feedback.', 
                 icon: '🔵', label: 'AirtelTigo',
                 accentColor: '#0057A0', labelBg: 'rgba(0,87,160,0.12)', labelText: '#60A8E0',
-                borderAccent: 'rgba(0,87,160,0.25)'
+                borderAccent: 'rgba(0,87,160,0.25)',
+                href: '/buy?service=data&network=AT', cta: 'Buy AT Data'
               },
               { 
                 title: 'Airtime Top-Up', 
-                desc: 'Top up phone credits instantly for MTN, Telecel, and AirtelTigo lines. Bulk top-up available for agents.', 
+                desc: 'Top up phone credit instantly for MTN, Telecel, and AirtelTigo lines via Mobile Money or Card.', 
                 icon: '📱', label: 'All Networks',
                 accentColor: '#6366F1', labelBg: 'rgba(99,102,241,0.12)', labelText: '#A5B4FC',
-                borderAccent: 'rgba(99,102,241,0.2)'
+                borderAccent: 'rgba(99,102,241,0.2)',
+                href: '/buy?service=airtime', cta: 'Buy Airtime'
               },
               { 
                 title: 'ECG Electricity Bills', 
-                desc: 'Purchase prepaid smart meter tokens or settle ECG postpaid electricity bills securely from your wallet.', 
+                desc: 'Purchase prepaid smart meter tokens or settle ECG postpaid electricity bills securely.', 
                 icon: '⚡', label: 'Power Utility',
                 accentColor: '#F59E0B', labelBg: 'rgba(245,158,11,0.12)', labelText: '#FCD34D',
-                borderAccent: 'rgba(245,158,11,0.2)'
+                borderAccent: 'rgba(245,158,11,0.2)',
+                href: '/buy/bills', cta: 'Pay Bills'
               },
               { 
                 title: 'Ghana Water (GWCL)', 
                 desc: 'Settle monthly domestic and commercial Ghana Water Company bills. Instant confirmation updates.', 
                 icon: '💧', label: 'Water Utility',
                 accentColor: '#0EA5E9', labelBg: 'rgba(14,165,233,0.12)', labelText: '#67E8F9',
-                borderAccent: 'rgba(14,165,233,0.2)'
+                borderAccent: 'rgba(14,165,233,0.2)',
+                href: '/buy/bills', cta: 'Pay Water Bill'
               },
               { 
                 title: 'TV Subscriptions', 
                 desc: 'Renew DStv, GOtv, and StarTimes TV packages in real-time. Keep screen viewing active without delay.', 
                 icon: '📺', label: 'Satellite TV',
                 accentColor: '#EF4444', labelBg: 'rgba(239,68,68,0.12)', labelText: '#FCA5A5',
-                borderAccent: 'rgba(239,68,68,0.2)'
+                borderAccent: 'rgba(239,68,68,0.2)',
+                href: '/buy/tv', cta: 'Subscribe TV'
               },
               { 
                 title: 'WAEC Result Checkers', 
-                desc: 'Acquire BECE, WASSCE, NABTEB, and university application voucher checker PINs instantly via SMS/email.', 
+                desc: 'Acquire BECE & WASSCE voucher checker PINs instantly via SMS/email.', 
                 icon: '🎓', label: 'WAEC / Education',
                 accentColor: '#8B5CF6', labelBg: 'rgba(139,92,246,0.12)', labelText: '#C4B5FD',
-                borderAccent: 'rgba(139,92,246,0.2)'
+                borderAccent: 'rgba(139,92,246,0.2)',
+                href: '/buy/bills', cta: 'Buy WAEC PIN'
               },
             ].map((svc, idx) => (
               <div 
@@ -682,7 +696,7 @@ export default function Home() {
                 </div>
 
                 <Link
-                  href="/services"
+                  href={svc.href}
                   style={{
                     marginTop: 'auto',
                     display: 'inline-flex', alignItems: 'center', gap: '0.3rem',
@@ -690,7 +704,7 @@ export default function Home() {
                     textDecoration: 'none', transition: 'gap 0.2s'
                   }}
                 >
-                  Get started <ChevronRight size={13} />
+                  {svc.cta} <ChevronRight size={13} />
                 </Link>
               </div>
             ))}

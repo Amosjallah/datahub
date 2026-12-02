@@ -89,17 +89,11 @@ export class PaystackService {
       email = sanitizedPhone ? `${sanitizedPhone}@fadigital.com` : `customer_${Date.now()}@fadigital.com`;
     }
 
-    // Sandbox mock response if placeholder key is used
     if (!key || key.includes('placeholder')) {
-      console.log(`[Paystack Mock Mode] Initializing payment GHS ${params.amount} for ${email}`);
+      console.error('[Paystack Init Error]: PAYSTACK_SECRET_KEY is missing or set to a placeholder.');
       return {
-        status: true,
-        message: 'Authorization URL created (Mock Sandbox)',
-        data: {
-          authorization_url: `/wallet/fund?mock_paystack_ref=${reference}&amount=${params.amount}`,
-          access_code: `mock_code_${reference}`,
-          reference,
-        },
+        status: false,
+        message: 'Payment gateway is not configured on this server (missing PAYSTACK_SECRET_KEY). Please set PAYSTACK_SECRET_KEY in your hosting environment variables.',
       };
     }
 
@@ -120,7 +114,13 @@ export class PaystackService {
         }),
       });
 
-      const data = await response.json();
+      const data = await response.json().catch(() => null);
+      if (!response.ok || !data?.status || !data?.data?.authorization_url) {
+        return {
+          status: false,
+          message: data?.message || `Paystack rejected payment initialization (HTTP ${response.status}).`,
+        };
+      }
       return data;
     } catch (error: any) {
       console.error('[Paystack Init Error]:', error);
@@ -138,21 +138,8 @@ export class PaystackService {
     const key = this.getSecretKey();
     if (!key || key.includes('placeholder')) {
       return {
-        status: true,
-        message: 'Verification successful (Mock Sandbox)',
-        data: {
-          id: 123456,
-          domain: 'test',
-          status: 'success',
-          reference,
-          amount: 5000, // 50 GHS
-          gateway_response: 'Successful',
-          paid_at: new Date().toISOString(),
-          created_at: new Date().toISOString(),
-          channel: 'mobile_money',
-          currency: 'GHS',
-          customer: { id: 1, email: 'user@fadigital.com', customer_code: 'CUST_123' },
-        },
+        status: false,
+        message: 'Paystack verification failed: PAYSTACK_SECRET_KEY is not configured on this server.',
       };
     }
 

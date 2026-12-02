@@ -17,7 +17,9 @@ export default function Services() {
       netName: 'MTN Ghana',
       badgeColor: '#FFCC00', 
       badgeText: '#000',
-      bg: 'rgba(255, 204, 0, 0.06)' 
+      bg: 'rgba(255, 204, 0, 0.06)',
+      href: '/buy?service=data&network=YELLO',
+      cta: 'Buy MTN Data'
     },
     { 
       category: 'telecom',
@@ -27,37 +29,45 @@ export default function Services() {
       netName: 'Telecel GH',
       badgeColor: '#E4062C', 
       badgeText: '#FFF',
-      bg: 'rgba(228, 6, 44, 0.06)' 
+      bg: 'rgba(228, 6, 44, 0.06)',
+      href: '/buy?service=data&network=TELECEL',
+      cta: 'Buy Telecel Data'
     },
     { 
       category: 'telecom',
-      title: 'AirtelTigo Data bundles', 
+      title: 'AirtelTigo Data Bundles', 
       desc: 'Fast, discounted AT data packages. Real-time ledger confirmations with instant delivery feedback.', 
       icon: '🔵', 
       netName: 'AirtelTigo',
       badgeColor: '#0057A0', 
       badgeText: '#FFF',
-      bg: 'rgba(0, 87, 160, 0.06)' 
+      bg: 'rgba(0, 87, 160, 0.06)',
+      href: '/buy?service=data&network=AT',
+      cta: 'Buy AT Data'
     },
     { 
       category: 'telecom',
-      title: 'Airtime Top-Up', 
-      desc: 'Top up phone credits instantly for MTN, Telecel, and AirtelTigo lines. Bulk top-up available for agents.', 
+      title: 'Instant Airtime Top-Up', 
+      desc: 'Top up phone credit instantly for MTN, Telecel, and AirtelTigo lines directly with Mobile Money or Card.', 
       icon: '📱', 
       netName: 'All Networks',
       badgeColor: 'var(--color-brand-primary)', 
       badgeText: '#FFF',
-      bg: 'rgba(59, 130, 246, 0.06)' 
+      bg: 'rgba(59, 130, 246, 0.06)',
+      href: '/buy?service=airtime',
+      cta: 'Buy Airtime Now'
     },
     { 
       category: 'utilities',
       title: 'ECG Electricity Bills', 
-      desc: 'Purchase prepaid smart meter tokens or settle ECG postpaid electricity bills securely from your wallet.', 
+      desc: 'Purchase prepaid smart meter tokens or settle ECG postpaid electricity bills securely.', 
       icon: '⚡', 
       netName: 'Power Utility',
       badgeColor: '#F59E0B', 
       badgeText: '#FFF',
-      bg: 'rgba(245, 158, 11, 0.06)' 
+      bg: 'rgba(245, 158, 11, 0.06)',
+      href: '/buy/bills',
+      cta: 'Pay Bills'
     },
     { 
       category: 'utilities',
@@ -67,7 +77,9 @@ export default function Services() {
       netName: 'Water Utility',
       badgeColor: '#0EA5E9', 
       badgeText: '#FFF',
-      bg: 'rgba(14, 165, 233, 0.06)' 
+      bg: 'rgba(14, 165, 233, 0.06)',
+      href: '/buy/bills',
+      cta: 'Pay Water Bill'
     },
     { 
       category: 'utilities',
@@ -77,17 +89,21 @@ export default function Services() {
       netName: 'Satellite TV',
       badgeColor: '#EF4444', 
       badgeText: '#FFF',
-      bg: 'rgba(239, 68, 68, 0.06)' 
+      bg: 'rgba(239, 68, 68, 0.06)',
+      href: '/buy/tv',
+      cta: 'Subscribe TV'
     },
     { 
       category: 'education',
       title: 'WAEC Result Checkers', 
-      desc: 'Acquire BECE, WASSCE, NABTEB, and university application voucher checkers PINs instantly via email/SMS.', 
+      desc: 'Acquire BECE & WASSCE voucher checker PINs instantly via XpressPortal.', 
       icon: '🎓', 
       netName: 'WAEC / Education',
       badgeColor: '#8B5CF6', 
       badgeText: '#FFF',
-      bg: 'rgba(139, 92, 246, 0.06)' 
+      bg: 'rgba(139, 92, 246, 0.06)',
+      href: '/buy/bills',
+      cta: 'Buy WAEC PIN'
     },
   ];
 
@@ -213,7 +229,7 @@ export default function Services() {
                 
                 {/* Get started link button */}
                 <Link 
-                  href="/register" 
+                  href={svc.href} 
                   className="btn btn-secondary btn-sm hover-scale" 
                   style={{ 
                     marginTop: 'auto', 
@@ -226,7 +242,7 @@ export default function Services() {
                     width: '100%'
                   }}
                 >
-                  Acquire Instantly <ChevronRight size={14} />
+                  {svc.cta} <ChevronRight size={14} />
                 </Link>
 
               </div>

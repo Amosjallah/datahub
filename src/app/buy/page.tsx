@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import PublicLayout from '@/components/PublicLayout';
-import { Loader2, Database, CheckCircle2, Star, ShieldCheck, UserCheck, Users, CreditCard, X } from 'lucide-react';
+import { Loader2, Database, CheckCircle2, Star, ShieldCheck, UserCheck, Users, CreditCard, X, Phone, AlertTriangle } from 'lucide-react';
 import { broadcastTransaction } from '@/lib/liveTransactions';
 import { dataServices } from '@/lib/servicesData';
 
@@ -25,12 +25,17 @@ const initialPackages: Package[] = dataServices.map((s) => ({
 }));
 
 export default function Buy() {
-  const [activeService, setActiveService] = useState<'data' | 'bulk'>('data');
+  const [activeService, setActiveService] = useState<'data' | 'airtime' | 'bulk'>('data');
   const [activeNetwork, setActiveNetwork] = useState<'YELLO' | 'TELECEL' | 'AT'>('YELLO');
   const [selectedPackage, setSelectedPackage] = useState<Package | null>(null);
   const [agentRef, setAgentRef] = useState<string | null>(null);
   const [agentStoreName, setAgentStoreName] = useState<string | null>(null);
   const [agentCustomPrices, setAgentCustomPrices] = useState<Record<string, number>>({});
+
+  // Airtime State
+  const [airtimeNetwork, setAirtimeNetwork] = useState<'MTN' | 'Telecel' | 'AirtelTigo'>('MTN');
+  const [airtimeAmount, setAirtimeAmount] = useState<string>('10');
+  const [airtimeBuyFor, setAirtimeBuyFor] = useState<'self' | 'others'>('self');
 
   // Purchase targets: 'self' vs 'others'
   const [dataBuyFor, setDataBuyFor] = useState<'self' | 'others'>('self');
@@ -48,17 +53,36 @@ export default function Buy() {
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [message, setMessage] = useState('');
+  const [paymentError, setPaymentError] = useState<string | null>(null);
 
   const resetStatus = () => {
     setSuccess(false);
     setMessage('');
+    setPaymentError(null);
     setLoading(false);
   };
 
-  // Check for Agent Referral & Paystack callback
+  // Check for Agent Referral, service/network query params & Paystack callback
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const params = new URLSearchParams(window.location.search);
+
+    const svcParam = (params.get('service') || params.get('tab') || '').toLowerCase();
+    if (svcParam === 'airtime') setActiveService('airtime');
+    else if (svcParam === 'bulk') setActiveService('bulk');
+    else if (svcParam === 'data') setActiveService('data');
+
+    const netParam = (params.get('network') || '').toUpperCase();
+    if (netParam === 'YELLO' || netParam === 'MTN') {
+      setActiveNetwork('YELLO');
+      setAirtimeNetwork('MTN');
+    } else if (netParam === 'TELECEL') {
+      setActiveNetwork('TELECEL');
+      setAirtimeNetwork('Telecel');
+    } else if (netParam === 'AT' || netParam === 'AIRTELTIGO') {
+      setActiveNetwork('AT');
+      setAirtimeNetwork('AirtelTigo');
+    }
     
     // 1. Capture Agent Referral Code
     const refParam = params.get('agent') || params.get('ref') || params.get('referral');
@@ -117,7 +141,8 @@ export default function Buy() {
     payAmount,
     deductFromPhone,
     deliverToPhone,
-    description,
+    serviceType = 'data',
+    networkLabel,
     broadcastInfo,
     buyFor = 'self',
     accountNum = undefined,
@@ -125,18 +150,20 @@ export default function Buy() {
     payAmount: number;
     deductFromPhone: string;
     deliverToPhone: string;
+    serviceType?: 'data' | 'airtime';
+    networkLabel?: string;
     description: string;
     broadcastInfo?: { name: string; network: 'MTN' | 'Telecel' | 'AirtelTigo'; bundle: string; amountStr: string };
     buyFor?: 'self' | 'others';
     accountNum?: string;
   }) => {
-    setLoading(true);
     resetStatus();
+    setLoading(true);
 
     try {
       const cleanPayer = deductFromPhone.replace(/\D/g, '') || '0000000000';
       const cleanRecipient = deliverToPhone.replace(/\D/g, '') || cleanPayer;
-      const targetNet = activeNetwork === 'YELLO' ? 'MTN' : activeNetwork === 'TELECEL' ? 'Telecel' : 'AirtelTigo';
+      const targetNet = networkLabel || (activeNetwork === 'YELLO' ? 'MTN' : activeNetwork === 'TELECEL' ? 'Telecel' : 'AirtelTigo');
 
       // PAYSTACK CHECKOUT
       const customerEmail = `${cleanPayer}@quicknetdata.com`;
@@ -152,19 +179,19 @@ export default function Buy() {
           recipient_phone: cleanRecipient,
           account_number: accountNum,
           buy_for: buyFor,
-          service: 'data',
+          service: serviceType,
           network: targetNet,
-          planId: selectedPackage?.id || bulkPackage?.id,
-          capacity: selectedPackage?.capacity || bulkPackage?.capacity,
+          planId: serviceType === 'data' ? (selectedPackage?.id || bulkPackage?.id) : undefined,
+          capacity: serviceType === 'data' ? (selectedPackage?.capacity || bulkPackage?.capacity) : undefined,
           referral_code: agentRef || undefined,
-          callbackUrl: `${window.location.origin}/buy`,
+          callbackUrl: `${window.location.origin}/buy${serviceType === 'airtime' ? '?service=airtime' : ''}`,
         }),
       });
 
-      const data = await response.json();
+      const data = await response.json().catch(() => null);
       setLoading(false);
 
-      if (data.success && data.authorization_url) {
+      if (data?.success && data?.authorization_url) {
         if (broadcastInfo) {
           broadcastTransaction({
             name: broadcastInfo.name.trim() || 'Customer',
@@ -174,16 +201,53 @@ export default function Buy() {
           });
         }
 
-        // Redirect to Paystack Checkout URL (where MoMo prompt is triggered)
-        window.location.href = data.authorization_url;
+        // Redirect directly to Paystack Checkout URL (MoMo / Card)
+        window.location.assign(data.authorization_url);
       } else {
-        setSuccess(true);
-        setMessage(`${description} Please complete payment via the MoMo payment gateway session.`);
+        setPaymentError(data?.message || 'Unable to start Paystack checkout. Please try again.');
       }
     } catch (err: any) {
       setLoading(false);
-      alert('Failed to initialize payment gateway: ' + (err.message || 'Unknown error'));
+      setPaymentError('Failed to connect to payment gateway: ' + (err.message || 'Unknown error'));
     }
+  };
+
+  // AIRTIME SUBMISSION
+  const handleAirtimeSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const numAmount = parseFloat(airtimeAmount);
+    if (!numAmount || isNaN(numAmount) || numAmount < 1) {
+      setPaymentError('Please enter an airtime amount of at least GH₵ 1.00.');
+      return;
+    }
+
+    const payer = payerPhone.trim();
+    const recipient = airtimeBuyFor === 'self' ? payer : recipientPhone.trim();
+
+    if (!payer) {
+      setPaymentError('Please enter your Mobile Money number to pay.');
+      return;
+    }
+    if (airtimeBuyFor === 'others' && !recipient) {
+      setPaymentError('Please enter the recipient phone number who will receive the airtime.');
+      return;
+    }
+
+    await processPayment({
+      payAmount: numAmount,
+      deductFromPhone: payer,
+      deliverToPhone: recipient,
+      serviceType: 'airtime',
+      networkLabel: airtimeNetwork,
+      buyFor: airtimeBuyFor,
+      description: `GH₵ ${numAmount.toFixed(2)} ${airtimeNetwork} airtime top-up for ${recipient}.`,
+      broadcastInfo: {
+        name: customerName || 'Customer',
+        network: airtimeNetwork,
+        bundle: `GH₵${numAmount.toFixed(0)} Airtime`,
+        amountStr: `GH₵ ${numAmount.toFixed(2)}`,
+      },
+    });
   };
 
   // 1. DATA SUBMISSION
@@ -312,16 +376,17 @@ export default function Buy() {
             </h1>
             <p style={{ color: '#9CA3AF', fontSize: '1.02rem', maxWidth: '640px', margin: '0 auto' }}>
               {agentStoreName
-                ? `Official partner storefront for ${agentStoreName}. Buy MTN, Telecel, or AirtelTigo data bundles via Paystack MoMo or Card with instant delivery.`
-                : 'Buy MTN, Telecel, or AirtelTigo data bundles via Paystack MoMo or Card — delivered instantly via DatamartGH.'}
+                ? `Official partner storefront for ${agentStoreName}. Buy MTN, Telecel, or AirtelTigo data bundles and airtime via Paystack MoMo or Card with instant delivery.`
+                : 'Buy MTN, Telecel, or AirtelTigo data bundles & instant airtime via Paystack MoMo or Card.'}
             </p>
           </div>
 
           {/* Service Tabs */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', maxWidth: '460px', margin: '0 auto 2.5rem', gap: '0.5rem', backgroundColor: '#0F172A', padding: '0.35rem', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.05)' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', maxWidth: '600px', margin: '0 auto 2.5rem', gap: '0.5rem', backgroundColor: '#0F172A', padding: '0.35rem', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.05)' }}>
             {[
               { id: 'data', label: 'Buy Data Bundles', icon: Database },
-              { id: 'bulk', label: 'Bulk Data Purchase', icon: Users },
+              { id: 'airtime', label: 'Buy Airtime', icon: Phone },
+              { id: 'bulk', label: 'Bulk Data', icon: Users },
             ].map((srv) => {
               const isActive = activeService === srv.id;
               const Icon = srv.icon;
@@ -461,7 +526,7 @@ export default function Buy() {
                         return (
                           <div
                             key={pkg.id}
-                            onClick={() => setSelectedPackage(pkg)}
+                            onClick={() => { setSelectedPackage(pkg); setPaymentError(null); }}
                             style={{
                               padding: '1.4rem 1rem',
                               borderRadius: '16px',
@@ -611,6 +676,12 @@ export default function Buy() {
                         </div>
 
                         <form onSubmit={handleDataSubmit}>
+                          {paymentError && (
+                            <div style={{ marginBottom: '1rem', padding: '0.75rem 0.9rem', borderRadius: '10px', backgroundColor: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.4)', color: '#FCA5A5', fontSize: '0.82rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                              <AlertTriangle size={16} style={{ flexShrink: 0 }} />
+                              <span>{paymentError}</span>
+                            </div>
+                          )}
                           
                           {/* CASE 1: BUYING FOR MYSELF */}
                           {dataBuyFor === 'self' && (
@@ -719,17 +790,198 @@ export default function Buy() {
                 </div>
               )}
 
-              {/* TAB 2: BULK PURCHASE (FOR MULTIPLE RECIPIENTS / GROUPS) */}
+              {/* TAB 2: BUY AIRTIME */}
+              {activeService === 'airtime' && (
+                <div style={{ maxWidth: '560px', margin: '0 auto', backgroundColor: '#0F172A', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '20px', padding: '2rem' }}>
+                  <div style={{ textAlign: 'center', marginBottom: '1.5rem' }}>
+                    <h3 style={{ fontSize: '1.3rem', fontWeight: 800, color: '#FFFFFF', marginBottom: '0.35rem' }}>
+                      Instant Airtime Top-Up
+                    </h3>
+                    <p style={{ fontSize: '0.82rem', color: '#9CA3AF' }}>
+                      Top up MTN, Telecel, or AirtelTigo airtime instantly via Paystack MoMo or Card.
+                    </p>
+                  </div>
+
+                  {paymentError && (
+                    <div style={{ marginBottom: '1rem', padding: '0.75rem 0.9rem', borderRadius: '10px', backgroundColor: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.4)', color: '#FCA5A5', fontSize: '0.82rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                      <AlertTriangle size={16} style={{ flexShrink: 0 }} />
+                      <span>{paymentError}</span>
+                    </div>
+                  )}
+
+                  <form onSubmit={handleAirtimeSubmit}>
+                    {/* Network */}
+                    <div style={{ marginBottom: '1.25rem' }}>
+                      <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#9CA3AF', marginBottom: '0.5rem' }}>
+                        1. Choose Network
+                      </label>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.5rem' }}>
+                        {[
+                          { id: 'MTN', label: 'MTN', color: '#FACC15' },
+                          { id: 'Telecel', label: 'Telecel', color: '#EF4444' },
+                          { id: 'AirtelTigo', label: 'AirtelTigo', color: '#3B82F6' },
+                        ].map((net) => (
+                          <button
+                            key={net.id}
+                            type="button"
+                            onClick={() => setAirtimeNetwork(net.id as any)}
+                            style={{
+                              padding: '0.75rem',
+                              borderRadius: '12px',
+                              border: airtimeNetwork === net.id ? `2px solid ${net.color}` : '1px solid rgba(255,255,255,0.1)',
+                              backgroundColor: airtimeNetwork === net.id ? 'rgba(255,255,255,0.08)' : '#030712',
+                              color: '#FFF',
+                              fontWeight: 800,
+                              fontSize: '0.88rem',
+                              cursor: 'pointer',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              gap: '0.4rem',
+                            }}
+                          >
+                            <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: net.color }} />
+                            {net.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Amount */}
+                    <div style={{ marginBottom: '1.25rem' }}>
+                      <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#9CA3AF', marginBottom: '0.5rem' }}>
+                        2. Airtime Amount (GH₵)
+                      </label>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '0.4rem', marginBottom: '0.65rem' }}>
+                        {['5', '10', '20', '50', '100'].map((amt) => (
+                          <button
+                            key={amt}
+                            type="button"
+                            onClick={() => setAirtimeAmount(amt)}
+                            style={{
+                              padding: '0.5rem 0.25rem',
+                              borderRadius: '10px',
+                              border: airtimeAmount === amt ? '1.5px solid #FACC15' : '1px solid rgba(255,255,255,0.1)',
+                              backgroundColor: airtimeAmount === amt ? 'rgba(250,204,21,0.15)' : '#030712',
+                              color: airtimeAmount === amt ? '#FACC15' : '#FFFFFF',
+                              fontWeight: 800,
+                              fontSize: '0.8rem',
+                              cursor: 'pointer',
+                            }}
+                          >
+                            ₵{amt}
+                          </button>
+                        ))}
+                      </div>
+                      <input
+                        type="number"
+                        min="1"
+                        step="0.01"
+                        required
+                        placeholder="Enter airtime amount (min GH₵1)"
+                        value={airtimeAmount}
+                        onChange={(e) => setAirtimeAmount(e.target.value)}
+                        style={{ width: '100%', height: '46px', backgroundColor: '#030712', border: '1px solid rgba(255,255,255,0.15)', borderRadius: '10px', padding: '0 1rem', color: '#FFFFFF', fontSize: '0.95rem', outline: 'none' }}
+                      />
+                    </div>
+
+                    {/* Self vs Others */}
+                    <div style={{ marginBottom: '1.25rem' }}>
+                      <div style={{ display: 'flex', gap: '0.5rem', backgroundColor: '#030712', padding: '0.3rem', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.08)' }}>
+                        <button
+                          type="button"
+                          onClick={() => setAirtimeBuyFor('self')}
+                          style={{
+                            flex: 1, padding: '0.55rem', borderRadius: '8px', border: 'none',
+                            backgroundColor: airtimeBuyFor === 'self' ? '#FACC15' : 'transparent',
+                            color: airtimeBuyFor === 'self' ? '#030712' : '#9CA3AF',
+                            fontWeight: 800, fontSize: '0.82rem', cursor: 'pointer',
+                            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem',
+                          }}
+                        >
+                          <UserCheck size={15} /> Buying for Myself
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setAirtimeBuyFor('others')}
+                          style={{
+                            flex: 1, padding: '0.55rem', borderRadius: '8px', border: 'none',
+                            backgroundColor: airtimeBuyFor === 'others' ? '#FACC15' : 'transparent',
+                            color: airtimeBuyFor === 'others' ? '#030712' : '#9CA3AF',
+                            fontWeight: 800, fontSize: '0.82rem', cursor: 'pointer',
+                            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem',
+                          }}
+                        >
+                          <Users size={15} /> Buying for Others
+                        </button>
+                      </div>
+                    </div>
+
+                    {airtimeBuyFor === 'others' && (
+                      <div style={{ marginBottom: '1.1rem' }}>
+                        <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: 700, color: '#FFFFFF', marginBottom: '0.35rem' }}>
+                          Recipient Phone Number (Who Receives Airtime)
+                        </label>
+                        <input
+                          type="tel"
+                          required
+                          placeholder="e.g. 0244123456"
+                          value={recipientPhone}
+                          onChange={(e) => setRecipientPhone(e.target.value)}
+                          style={{ width: '100%', height: '46px', backgroundColor: '#030712', border: '1px solid rgba(255,255,255,0.15)', borderRadius: '10px', padding: '0 1rem', color: '#FFFFFF', fontSize: '0.95rem', outline: 'none' }}
+                        />
+                      </div>
+                    )}
+
+                    <div style={{ marginBottom: '1.25rem' }}>
+                      <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: 700, color: '#FACC15', marginBottom: '0.35rem' }}>
+                        Your Mobile Money Number (Payment Deduction)
+                      </label>
+                      <input
+                        type="tel"
+                        required
+                        placeholder="e.g. 0244123456 or 0502515547"
+                        value={payerPhone}
+                        onChange={(e) => setPayerPhone(e.target.value)}
+                        style={{ width: '100%', height: '46px', backgroundColor: '#030712', border: '1.5px solid rgba(250,204,21,0.4)', borderRadius: '10px', padding: '0 1rem', color: '#FFFFFF', fontSize: '0.95rem', outline: 'none' }}
+                      />
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={loading}
+                      className="btn btn-primary"
+                      style={{ width: '100%', height: '50px', color: '#030712', fontSize: '0.95rem', fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', opacity: loading ? 0.6 : 1 }}
+                    >
+                      {loading ? <Loader2 size={18} className="animate-spin" /> : (
+                        <>
+                          <CreditCard size={18} />
+                          Deduct GH₵ {(parseFloat(airtimeAmount) || 0).toFixed(2)} for {airtimeNetwork} Airtime
+                        </>
+                      )}
+                    </button>
+                  </form>
+                </div>
+              )}
+
+              {/* TAB 3: BULK PURCHASE (FOR MULTIPLE RECIPIENTS / GROUPS) */}
               {activeService === 'bulk' && (
                 <div style={{ maxWidth: '640px', margin: '0 auto', backgroundColor: '#0F172A', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '20px', padding: '2rem' }}>
                   <div style={{ textAlign: 'center', marginBottom: '1.5rem' }}>
                     <h3 style={{ fontSize: '1.3rem', fontWeight: 800, color: '#FFFFFF', marginBottom: '0.35rem' }}>
-                      Bulk Purchase & Multi-Number Top-up
+                      Bulk Purchase &amp; Multi-Number Top-up
                     </h3>
                     <p style={{ fontSize: '0.82rem', color: '#9CA3AF' }}>
-                      Distribute data bundles or airtime to multiple staff, family, or church members in one single payment transaction.
+                      Distribute data bundles to multiple staff, family, or church members in one single payment transaction.
                     </p>
                   </div>
+
+                  {paymentError && (
+                    <div style={{ marginBottom: '1rem', padding: '0.75rem 0.9rem', borderRadius: '10px', backgroundColor: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.4)', color: '#FCA5A5', fontSize: '0.82rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                      <AlertTriangle size={16} style={{ flexShrink: 0 }} />
+                      <span>{paymentError}</span>
+                    </div>
+                  )}
 
                   <form onSubmit={handleBulkSubmit}>
                     {/* Choose Network */}
