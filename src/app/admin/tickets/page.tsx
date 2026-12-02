@@ -5,12 +5,7 @@ import AppLayout from '@/components/AppLayout';
 import { Mail, CheckCircle, Clock } from 'lucide-react';
 
 export default function AdminTickets() {
-  const [tickets, setTickets] = useState([
-    { id: 'TKT-2024-0001', user: 'Kwame Mensah', phone: '0244123456', subject: 'Data purchase failed but debited', priority: 'High', status: 'Open', date: 'May 20, 2024' },
-    { id: 'TKT-2024-0002', user: 'John Oliver', phone: '0551234567', subject: 'Wallet MoMo funding delay', priority: 'Medium', status: 'In progress', date: 'May 20, 2024' },
-    { id: 'TKT-2024-0003', user: 'David Amadi', phone: '0806345678', subject: 'Airtime not received for 080634', priority: 'High', status: 'Open', date: 'May 19, 2024' },
-    { id: 'TKT-2024-0004', user: 'Alice Johnson', phone: '0701234568', subject: 'Agent discount structure query', priority: 'Low', status: 'Resolved', date: 'May 18, 2024' },
-  ]);
+  const [tickets, setTickets] = useState<Array<{ id: string; user: string; phone: string; subject: string; priority: string; status: string; date: string }>>([]);
 
   const toggleStatus = (id: string, nextStatus: string) => {
     setTickets(tickets.map(t => {
@@ -45,7 +40,14 @@ export default function AdminTickets() {
               </tr>
             </thead>
             <tbody>
-              {tickets.map(t => (
+              {tickets.length === 0 ? (
+                <tr>
+                  <td colSpan={7} style={{ padding: '2.5rem 1rem', textAlign: 'center', color: 'var(--color-text-muted)' }}>
+                    No support tickets found.
+                  </td>
+                </tr>
+              ) : (
+                tickets.map(t => (
                 <tr key={t.id} style={{ borderBottom: '1px solid var(--color-border-subtle)' }}>
                   <td style={{ padding: '1rem 1.25rem', fontWeight: 600, color: 'var(--color-text-secondary)', fontFamily: 'monospace' }}>{t.id}</td>
                   <td style={{ padding: '1rem 0.5rem', color: 'var(--color-text-primary)' }}>
@@ -96,7 +98,8 @@ export default function AdminTickets() {
                     )}
                   </td>
                 </tr>
-              ))}
+              ))
+              )}
             </tbody>
           </table>
         </div>

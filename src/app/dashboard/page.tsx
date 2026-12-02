@@ -75,11 +75,7 @@ export default function Dashboard() {
             });
             setRecentTransactions(mapped);
           } else {
-            // Default demo items if fresh account
-            setRecentTransactions([
-              { id: 'TRX-SAMPLE-01', type: 'data', provider: 'MTN', detail: 'MTN 10GB Data', phone: '0244 123 456', amount: '-GH₵43.00', status: 'success', date: 'Recent' },
-              { id: 'TRX-SAMPLE-02', type: 'airtime', provider: 'Telecel', detail: 'Airtime top-up', phone: '0205 123 456', amount: '-GH₵10.00', status: 'success', date: 'Recent' },
-            ]);
+            setRecentTransactions([]);
           }
         }
       } catch (err) {
@@ -102,26 +98,18 @@ export default function Dashboard() {
     }
   };
 
-  const referralCode = 'DATASURE9X';
+  const referralCode = '';
 
   const copyReferral = () => {
+    if (!referralCode) return;
     navigator.clipboard.writeText(referralCode);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const beneficiaries = [
-    { name: 'John Oliver', phone: '0803 123 4567', initial: 'JO', color: '#0066FF' },
-    { name: 'Alice Johnson', phone: '0701 234 5678', initial: 'AM', color: '#3B82F6' },
-    { name: 'David Amadi', phone: '0806 345 6789', initial: 'DA', color: '#1D4ED8' },
-  ];
+  const beneficiaries: Array<{ name: string; phone: string; initial: string; color: string }> = [];
 
-  const notifications = [
-    { text: 'Your data purchase was successful.', sub: 'MTN 10GB for 0803 123 4567', time: '10:45 AM', type: 'MTN' },
-    { text: 'Airtime purchase is processing.', sub: 'GH₵1,000 airtime for 0803 123 4567', time: '10:42 AM', type: 'MTN' },
-    { text: 'You earned a referral bonus!', sub: 'GH₵500 added to your wallet', time: 'Yesterday', type: 'gift' },
-    { text: 'Bill payment successful.', sub: 'Ikeja Electric - GH₵2,500', time: 'May 19', type: 'electricity' },
-  ];
+  const notifications: Array<{ text: string; sub: string; time: string; type: string }> = [];
 
   return (
     <AppLayout userName={userName} userRole="customer">
@@ -205,10 +193,10 @@ export default function Dashboard() {
                 Referral earnings
               </div>
               <div style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--color-text-primary)', margin: '0.15rem 0', fontFamily: 'monospace' }}>
-                GH₵5,430.00
+                GH₵0.00
               </div>
-              <div style={{ fontSize: '0.72rem', color: '#34D399', display: 'flex', alignItems: 'center', gap: '0.25rem', fontWeight: 500 }}>
-                <TrendingUp size={12} /> 15% vs last month
+              <div style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)', display: 'flex', alignItems: 'center', gap: '0.25rem', fontWeight: 500 }}>
+                <TrendingUp size={12} /> 0% vs last month
               </div>
             </div>
           </div>
@@ -551,16 +539,16 @@ export default function Dashboard() {
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', borderTop: '1px solid var(--color-border)', paddingTop: '1rem' }}>
                   <div>
                     <div style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)' }}>Friends joined</div>
-                    <div style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--color-text-primary)', margin: '0.15rem 0' }}>24</div>
-                    <div style={{ fontSize: '0.68rem', color: '#34D399', display: 'flex', alignItems: 'center', gap: '0.25rem', fontWeight: 600 }}>
-                      <TrendingUp size={10} /> 18 this month
+                    <div style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--color-text-primary)', margin: '0.15rem 0' }}>0</div>
+                    <div style={{ fontSize: '0.68rem', color: 'var(--color-text-muted)', display: 'flex', alignItems: 'center', gap: '0.25rem', fontWeight: 600 }}>
+                      <TrendingUp size={10} /> 0 this month
                     </div>
                   </div>
                   <div>
                     <div style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)' }}>Earnings</div>
-                    <div style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--color-text-primary)', margin: '0.15rem 0', fontFamily: 'monospace' }}>GH₵5,430.00</div>
-                    <div style={{ fontSize: '0.68rem', color: '#34D399', display: 'flex', alignItems: 'center', gap: '0.25rem', fontWeight: 600 }}>
-                      <TrendingUp size={10} /> 15% this month
+                    <div style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--color-text-primary)', margin: '0.15rem 0', fontFamily: 'monospace' }}>GH₵0.00</div>
+                    <div style={{ fontSize: '0.68rem', color: 'var(--color-text-muted)', display: 'flex', alignItems: 'center', gap: '0.25rem', fontWeight: 600 }}>
+                      <TrendingUp size={10} /> 0% this month
                     </div>
                   </div>
                 </div>
@@ -578,7 +566,12 @@ export default function Dashboard() {
                 </div>
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.875rem', marginBottom: '1.25rem' }}>
-                  {beneficiaries.map((b, idx) => (
+                  {beneficiaries.length === 0 ? (
+                    <div style={{ textAlign: 'center', padding: '1rem 0', color: 'var(--color-text-muted)', fontSize: '0.8rem' }}>
+                      No saved beneficiaries yet.
+                    </div>
+                  ) : (
+                    beneficiaries.map((b, idx) => (
                     <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                       <div style={{ width: '36px', height: '36px', borderRadius: '50%', background: b.color, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '0.78rem', color: '#fff', flexShrink: 0 }}>
                         {b.initial}
@@ -600,7 +593,8 @@ export default function Dashboard() {
                         </button>
                       </div>
                     </div>
-                  ))}
+                  ))
+                  )}
                 </div>
 
                 <div style={{ display: 'flex', justifyContent: 'center', borderTop: '1px solid var(--color-border)', paddingTop: '1rem' }}>
@@ -622,18 +616,24 @@ export default function Dashboard() {
                 </div>
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.875rem', marginBottom: '1.25rem' }}>
-                  {notifications.map((n, idx) => (
-                    <div key={idx} style={{ display: 'flex', gap: '0.75rem', alignItems: 'flex-start' }}>
-                      <div style={{ flexShrink: 0, marginTop: '2px' }}>
-                        <ProviderIcon provider={n.type} size={16} />
-                      </div>
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--color-text-primary)', lineHeight: '1.3' }}>{n.text}</div>
-                        <div style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)', marginTop: '0.15rem' }}>{n.sub}</div>
-                      </div>
-                      <div style={{ fontSize: '0.68rem', color: 'var(--color-text-muted)', whiteSpace: 'nowrap' }}>{n.time}</div>
+                  {notifications.length === 0 ? (
+                    <div style={{ textAlign: 'center', padding: '1rem 0', color: 'var(--color-text-muted)', fontSize: '0.8rem' }}>
+                      No notifications yet.
                     </div>
-                  ))}
+                  ) : (
+                    notifications.map((n, idx) => (
+                      <div key={idx} style={{ display: 'flex', gap: '0.75rem', alignItems: 'flex-start' }}>
+                        <div style={{ flexShrink: 0, marginTop: '2px' }}>
+                          <ProviderIcon provider={n.type} size={16} />
+                        </div>
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <div style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--color-text-primary)', lineHeight: '1.3' }}>{n.text}</div>
+                          <div style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)', marginTop: '0.15rem' }}>{n.sub}</div>
+                        </div>
+                        <div style={{ fontSize: '0.68rem', color: 'var(--color-text-muted)', whiteSpace: 'nowrap' }}>{n.time}</div>
+                      </div>
+                    ))
+                  )}
                 </div>
 
                 <div style={{ display: 'flex', justifyContent: 'center', borderTop: '1px solid var(--color-border)', paddingTop: '1rem' }}>

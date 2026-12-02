@@ -5,13 +5,7 @@ import AppLayout from '@/components/AppLayout';
 import { Award, ChevronUp, ChevronDown, CheckCircle } from 'lucide-react';
 
 export default function AdminAgents() {
-  const [agents, setAgents] = useState([
-    { id: '1', name: 'Kwame Mensah', email: 'kwame@fadigital.com', phone: '0244123456', tier: 'Super Agent', sales: 'GH₵1,245,680.00', commission: 'GH₵124,568.00', approved: true },
-    { id: '2', name: 'Alice Johnson', email: 'alice@example.com', phone: '0701234568', tier: 'Gold Agent', sales: 'GH₵185,430.00', commission: 'GH₵18,543.00', approved: true },
-    { id: '3', name: 'David Amadi', email: 'david@example.com', phone: '0806345678', tier: 'Bronze Agent', sales: 'GH₵45,150.00', commission: 'GH₵4,515.00', approved: true },
-    { id: '4', name: 'Sarah Ibrahim', email: 'sarah@example.com', phone: '0908765432', tier: 'Bronze Agent', sales: 'GH₵0.00', commission: 'GH₵0.00', approved: false },
-    { id: '5', name: 'Kojo Bonsu', email: 'kojo@example.com', phone: '0541122334', tier: 'Gold Agent', sales: 'GH₵290,000.00', commission: 'GH₵29,000.00', approved: true },
-  ]);
+  const [agents, setAgents] = useState<Array<{ id: string; name: string; email: string; phone: string; tier: string; sales: string; commission: string; approved: boolean }>>([]);
 
   const changeTier = (id: string, dir: 'up' | 'down') => {
     const tiers = ['Bronze Agent', 'Gold Agent', 'Super Agent'];
@@ -60,7 +54,14 @@ export default function AdminAgents() {
               </tr>
             </thead>
             <tbody>
-              {agents.map(a => (
+              {agents.length === 0 ? (
+                <tr>
+                  <td colSpan={7} style={{ padding: '2.5rem 1rem', textAlign: 'center', color: 'var(--color-text-muted)' }}>
+                    No registered agents yet.
+                  </td>
+                </tr>
+              ) : (
+                agents.map(a => (
                 <tr key={a.id} style={{ borderBottom: '1px solid var(--color-border-subtle)' }}>
                   <td style={{ padding: '1rem 1.25rem', fontWeight: 600, color: 'var(--color-text-primary)' }}>
                     <div>{a.name}</div>
@@ -116,7 +117,8 @@ export default function AdminAgents() {
                     )}
                   </td>
                 </tr>
-              ))}
+              ))
+              )}
             </tbody>
           </table>
         </div>

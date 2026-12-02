@@ -7,14 +7,7 @@ import { Search, UserMinus, UserCheck, ShieldAlert } from 'lucide-react';
 export default function AdminUsers() {
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState('');
-  const [users, setUsers] = useState([
-    { id: '1', name: 'Kwame Mensah', email: 'kwame@fadigital.com', phone: '0244123456', role: 'Agent', status: 'Active', balance: 'GH₵125,680.50' },
-    { id: '2', name: 'John Oliver', email: 'john@example.com', phone: '0551234567', role: 'Customer', status: 'Active', balance: 'GH₵25,680.50' },
-    { id: '3', name: 'Alice Johnson', email: 'alice@example.com', phone: '0701234568', role: 'Agent', status: 'Active', balance: 'GH₵5,430.00' },
-    { id: '4', name: 'David Amadi', email: 'david@example.com', phone: '0806345678', role: 'Customer', status: 'Active', balance: 'GH₵150.00' },
-    { id: '5', name: 'Sarah Ibrahim', email: 'sarah@example.com', phone: '0908765432', role: 'Agent', status: 'Suspended', balance: 'GH₵0.00' },
-    { id: '6', name: 'Ama Osei', email: 'ama@example.com', phone: '0209876543', role: 'Customer', status: 'Active', balance: 'GH₵1,200.50' },
-  ]);
+  const [users, setUsers] = useState<Array<{ id: string; name: string; email: string; phone: string; role: string; status: string; balance: string }>>([]);
 
   const toggleStatus = (id: string) => {
     setUsers(users.map(u => {

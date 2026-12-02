@@ -5,14 +5,9 @@ import AppLayout from '@/components/AppLayout';
 import { CreditCard, ArrowDownLeft, ArrowUpRight, DollarSign, Wallet } from 'lucide-react';
 
 export default function AgentWallet() {
-  const [balance, setBalance] = useState(125680.50);
+  const [balance, setBalance] = useState(0);
   const [payoutAmount, setPayoutAmount] = useState('');
-  const [history, setHistory] = useState([
-    { id: 'TX-901', type: 'MoMo Deposit', amount: '+GH₵10,000.00', status: 'success', date: 'May 20, 2024 10:15 AM' },
-    { id: 'TX-902', type: 'Commission Payout', amount: '+GH₵15,480.00', status: 'success', date: 'May 19, 2024 09:30 AM' },
-    { id: 'TX-903', type: 'VTU Batch Order', amount: '-GH₵7,700.00', status: 'success', date: 'May 18, 2024 04:10 PM' },
-    { id: 'TX-904', type: 'Bank Payout Withdrawal', amount: '-GH₵25,000.00', status: 'success', date: 'May 15, 2024 11:22 AM' },
-  ]);
+  const [history, setHistory] = useState<Array<{ id: string; type: string; amount: string; status: string; date: string }>>([]);
 
   const handleWithdrawal = (e: React.FormEvent) => {
     e.preventDefault();
@@ -36,7 +31,7 @@ export default function AgentWallet() {
   };
 
   return (
-    <AppLayout userName="Kwame Mensah" userRole="agent">
+    <AppLayout userName="Agent" userRole="agent">
       <div className="animate-fade-up">
         {/* Header */}
         <div style={{ marginBottom: '2rem' }}>
@@ -59,7 +54,7 @@ export default function AgentWallet() {
                 <Wallet size={28} style={{ opacity: 0.8 }} />
               </div>
               <div style={{ fontSize: '0.7rem', opacity: 0.8 }}>
-                Reseller ID: **KWAME_RES_241**
+                Agent Payout Wallet
               </div>
             </div>
 
@@ -92,24 +87,30 @@ export default function AgentWallet() {
             <h3 style={{ fontSize: '0.95rem', fontWeight: 700, marginBottom: '1.25rem' }}>Wallet Ledger Statement</h3>
             
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', maxHeight: '330px', overflowY: 'auto' }}>
-              {history.map(item => (
-                <div key={item.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '0.75rem', border: '1px solid var(--color-border-subtle)', borderRadius: '8px', background: 'var(--color-bg-surface)' }}>
-                  <div>
-                    <div style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--color-text-primary)' }}>{item.type}</div>
-                    <div style={{ fontSize: '0.68rem', color: 'var(--color-text-muted)', marginTop: '0.25rem' }}>{item.date} &middot; {item.id}</div>
-                  </div>
-                  <div style={{ textAlign: 'right' }}>
-                    <span className={`badge ${
-                      item.amount.startsWith('+') ? 'badge-success' : 'badge-danger'
-                    }`} style={{ fontSize: '0.65rem', fontWeight: 700 }}>
-                      {item.amount}
-                    </span>
-                    <div style={{ fontSize: '0.65rem', color: '#10B981', marginTop: '0.25rem', textTransform: 'capitalize', fontWeight: 600 }}>
-                      {item.status}
+              {history.length === 0 ? (
+                <div style={{ textAlign: 'center', padding: '2.5rem 1rem', color: 'var(--color-text-muted)', fontSize: '0.85rem' }}>
+                  No wallet transactions yet.
+                </div>
+              ) : (
+                history.map(item => (
+                  <div key={item.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '0.75rem', border: '1px solid var(--color-border-subtle)', borderRadius: '8px', background: 'var(--color-bg-surface)' }}>
+                    <div>
+                      <div style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--color-text-primary)' }}>{item.type}</div>
+                      <div style={{ fontSize: '0.68rem', color: 'var(--color-text-muted)', marginTop: '0.25rem' }}>{item.date} &middot; {item.id}</div>
+                    </div>
+                    <div style={{ textAlign: 'right' }}>
+                      <span className={`badge ${
+                        item.amount.startsWith('+') ? 'badge-success' : 'badge-danger'
+                      }`} style={{ fontSize: '0.65rem', fontWeight: 700 }}>
+                        {item.amount}
+                      </span>
+                      <div style={{ fontSize: '0.65rem', color: '#10B981', marginTop: '0.25rem', textTransform: 'capitalize', fontWeight: 600 }}>
+                        {item.status}
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
+                ))
+              )}
             </div>
           </div>
         </div>

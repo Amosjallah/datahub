@@ -7,12 +7,7 @@ import { Search } from 'lucide-react';
 
 export default function AgentSales() {
   const [search, setSearch] = useState('');
-  const sales = [
-    { id: '1234567890', customer: '0803 123 4567', service: 'MTN 10GB', retail: 'GH₵4,500', agent: 'GH₵4,050', margin: 'GH₵450.00', status: 'success', date: 'May 20, 2024 10:45 AM' },
-    { id: '1234567889', customer: '0701 234 5678', service: 'Airtime GH₵1,000', retail: 'GH₵1,000', agent: 'GH₵950', margin: 'GH₵50.00', status: 'success', date: 'May 20, 2024 10:42 AM' },
-    { id: '1234567888', customer: '0806 345 6789', service: 'Glo 5GB', retail: 'GH₵2,500', agent: 'GH₵2,200', margin: 'GH₵300.00', status: 'processing', date: 'May 19, 2024 09:15 PM' },
-    { id: '1234567887', customer: '0908 765 4321', service: 'Dstv Compact', retail: 'GH₵7,900', agent: 'GH₵7,200', margin: 'GH₵700.00', status: 'success', date: 'May 19, 2024 08:11 PM' },
-  ];
+  const sales: Array<{ id: string; customer: string; service: string; retail: string; agent: string; margin: string; status: string; date: string }> = [];
 
   const filtered = sales.filter(s => 
     s.id.includes(search) || 
@@ -21,7 +16,7 @@ export default function AgentSales() {
   );
 
   return (
-    <AppLayout userName="Kwame Mensah" userRole="agent">
+    <AppLayout userName="Agent" userRole="agent">
       <div className="animate-fade-up">
         {/* Header */}
         <div style={{ marginBottom: '2rem' }}>
@@ -57,27 +52,35 @@ export default function AgentSales() {
               </tr>
             </thead>
             <tbody>
-              {filtered.map(s => (
-                <tr key={s.id} style={{ borderBottom: '1px solid var(--color-border-subtle)' }}>
-                  <td style={{ padding: '1rem 1.25rem', fontWeight: 600, color: 'var(--color-text-secondary)', fontFamily: 'monospace' }}>{s.id}</td>
-                  <td style={{ padding: '1rem 0.5rem', fontFamily: 'monospace', color: 'var(--color-text-secondary)' }}>{s.customer}</td>
-                  <td style={{ padding: '1rem 0.5rem', fontWeight: 600 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                      <ProviderIcon provider={s.service} size={16} />
-                      <span style={{ color: 'var(--color-text-primary)' }}>{s.service}</span>
-                    </div>
+              {filtered.length === 0 ? (
+                <tr>
+                  <td colSpan={8} style={{ padding: '2.5rem 1rem', textAlign: 'center', color: 'var(--color-text-muted)' }}>
+                    No sales records yet.
                   </td>
-                  <td style={{ padding: '1rem 0.5rem', fontFamily: 'monospace', color: 'var(--color-text-muted)' }}>{s.retail}</td>
-                  <td style={{ padding: '1rem 0.5rem', fontFamily: 'monospace', fontWeight: 600, color: 'var(--color-text-primary)' }}>{s.agent}</td>
-                  <td style={{ padding: '1rem 0.5rem', fontFamily: 'monospace', color: '#10B981', fontWeight: 700 }}>{s.margin}</td>
-                  <td style={{ padding: '1rem 0.5rem' }}>
-                    <span className={`badge ${s.status === 'success' ? 'badge-success' : 'badge-info'}`}>
-                      {s.status}
-                    </span>
-                  </td>
-                  <td style={{ padding: '1rem 1.25rem', textAlign: 'right', color: 'var(--color-text-muted)', fontSize: '0.75rem' }}>{s.date}</td>
                 </tr>
-              ))}
+              ) : (
+                filtered.map(s => (
+                  <tr key={s.id} style={{ borderBottom: '1px solid var(--color-border-subtle)' }}>
+                    <td style={{ padding: '1rem 1.25rem', fontWeight: 600, color: 'var(--color-text-secondary)', fontFamily: 'monospace' }}>{s.id}</td>
+                    <td style={{ padding: '1rem 0.5rem', fontFamily: 'monospace', color: 'var(--color-text-secondary)' }}>{s.customer}</td>
+                    <td style={{ padding: '1rem 0.5rem', fontWeight: 600 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                        <ProviderIcon provider={s.service} size={16} />
+                        <span style={{ color: 'var(--color-text-primary)' }}>{s.service}</span>
+                      </div>
+                    </td>
+                    <td style={{ padding: '1rem 0.5rem', fontFamily: 'monospace', color: 'var(--color-text-muted)' }}>{s.retail}</td>
+                    <td style={{ padding: '1rem 0.5rem', fontFamily: 'monospace', fontWeight: 600, color: 'var(--color-text-primary)' }}>{s.agent}</td>
+                    <td style={{ padding: '1rem 0.5rem', fontFamily: 'monospace', color: '#10B981', fontWeight: 700 }}>{s.margin}</td>
+                    <td style={{ padding: '1rem 0.5rem' }}>
+                      <span className={`badge ${s.status === 'success' ? 'badge-success' : 'badge-info'}`}>
+                        {s.status}
+                      </span>
+                    </td>
+                    <td style={{ padding: '1rem 1.25rem', textAlign: 'right', color: 'var(--color-text-muted)', fontSize: '0.75rem' }}>{s.date}</td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>

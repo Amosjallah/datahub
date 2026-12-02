@@ -18,15 +18,7 @@ export default function AgentReferrals() {
   useEffect(() => {
     const loadAgentData = async () => {
       if (!isSupabaseConfigured() || !supabase) {
-        // Demo mode
-        const code = 'DEMO_AGENT_001';
-        setReferralCode(code);
-        setReferralLink(`${window.location.origin}/buy?ref=${code}`);
-        setUserName('Demo Agent');
-        setReferrals([
-          { name: 'John Okafor', phone: '0244 123 456', type: 'Customer', orders: 12, status: 'active', joined: 'Oct 1, 2026' },
-          { name: 'Alice Johnson', phone: '0501 234 567', type: 'Customer', orders: 5, status: 'active', joined: 'Oct 3, 2026' },
-        ]);
+        setReferrals([]);
         setLoading(false);
         return;
       }

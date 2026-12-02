@@ -22,56 +22,29 @@ export default function AdminDashboard() {
       })
       .catch(() => {});
   }, []);
-  const recentTransactions = [
-    { id: 'TRX-2024-0001', user: '0803 123 4567', type: 'Data (MTN 10GB)', provider: 'MTN', amount: 'GH₵4,500.00', status: 'success', date: 'May 20, 2024 10:45 AM', action: 'none' },
-    { id: 'TRX-2024-0002', user: '0701 234 5678', type: 'Airtime (Airtel ₦1,000)', provider: 'Airtel', amount: 'GH₵1,000.00', status: 'success', date: 'May 20, 2024 10:42 AM', action: 'none' },
-    { id: 'TRX-2024-0003', user: '0806 345 6789', type: 'Data (Glo 5GB)', provider: 'Glo', amount: 'GH₵2,200.00', status: 'success', date: 'May 20, 2024 10:15 AM', action: 'none' },
-    { id: 'TRX-2024-0004', user: '0908 765 4321', type: 'Airtime (MTN ₦500)', provider: 'MTN', amount: 'GH₵500.00', status: 'failed', date: 'May 20, 2024 09:58 AM', action: 'reverse' },
-    { id: 'TRX-2024-0005', user: '0812 345 6789', type: 'Data (Airtel 2GB)', provider: 'Airtel', amount: 'GH₵1,100.00', status: 'failed', date: 'May 20, 2024 09:47 AM', action: 'reverse' },
-    { id: 'TRX-2024-0006', user: '0709 876 5432', type: 'Data (9mobile 1GB)', provider: '9mobile', amount: 'GH₵600.00', status: 'processing', date: 'May 20, 2024 09:40 AM', action: 'none' },
-  ];
+  const recentTransactions: Array<{ id: string; user: string; type: string; provider: string; amount: string; status: string; date: string; action: string }> = [];
 
   const providerHealth = [
-    { name: 'MTN', status: 'Operational', color: '#10B981', success: '99.58%', latency: '320ms' },
-    { name: 'Airtel', status: 'Operational', color: '#10B981', success: '98.91%', latency: '410ms' },
-    { name: 'Glo', status: 'Degraded', color: '#F59E0B', success: '95.32%', latency: '1.2s' },
-    { name: '9mobile', status: 'Operational', color: '#10B981', success: '97.88%', latency: '520ms' },
-    { name: 'MoMo (MTN)', status: 'Down', color: '#EF4444', success: '78.12%', latency: '3.6s' },
-    { name: 'Flutterwave', status: 'Operational', color: '#10B981', success: '99.74%', latency: '210ms' },
+    { name: 'MTN (DatamartGH)', status: 'Operational', color: '#10B981', success: '100%', latency: '—' },
+    { name: 'Telecel (DatamartGH)', status: 'Operational', color: '#10B981', success: '100%', latency: '—' },
+    { name: 'AirtelTigo (DatamartGH)', status: 'Operational', color: '#10B981', success: '100%', latency: '—' },
+    { name: 'Paystack', status: 'Operational', color: '#10B981', success: '100%', latency: '—' },
   ];
 
-  const supportTickets = [
-    { id: 'TKT-2024-0001', subject: 'Data purchase failed', priority: 'High', priorityColor: '#EF4444', status: 'Open', statusColor: 'badge-info' },
-    { id: 'TKT-2024-0002', subject: 'Wallet funding issue', priority: 'Medium', priorityColor: '#F59E0B', status: 'In progress', statusColor: 'badge-info' },
-    { id: 'TKT-2024-0003', subject: 'Airtime not received', priority: 'High', priorityColor: '#EF4444', status: 'Open', statusColor: 'badge-info' },
-    { id: 'TKT-2024-0004', subject: 'Agent settlement delay', priority: 'Medium', priorityColor: '#F59E0B', status: 'In progress', statusColor: 'badge-info' },
-    { id: 'TKT-2024-0005', subject: 'Account verification', priority: 'Low', priorityColor: '#10B981', status: 'Resolved', statusColor: 'badge-success' },
-  ];
+  const supportTickets: Array<{ id: string; subject: string; priority: string; priorityColor: string; status: string; statusColor: string }> = [];
 
-  const joinedUsers = [
-    { name: 'John Okafor', phone: '0803 123 4567', role: 'Customer', roleColor: '#0066FF', joined: 'May 20, 2024', status: 'Active' },
-    { name: 'Alice Johnson', phone: '0701 234 5678', role: 'Agent', roleColor: '#8B5CF6', joined: 'May 20, 2024', status: 'Active' },
-    { name: 'David Amadi', phone: '0806 345 6789', role: 'Customer', roleColor: '#0066FF', joined: 'May 19, 2024', status: 'Active' },
-    { name: 'Sarah Ibrahim', phone: '0908 765 4321', role: 'Agent', roleColor: '#8B5CF6', joined: 'May 19, 2024', status: 'Active' },
-    { name: 'Admin User', phone: '0812 345 6789', role: 'Admin', roleColor: '#64748B', joined: 'May 18, 2024', status: 'Active' },
-  ];
+  const joinedUsers: Array<{ name: string; phone: string; role: string; roleColor: string; joined: string; status: string }> = [];
 
-  const auditLogs = [
-    { action: 'REVERSE_TRANSACTION', desc: 'Reversed transaction TRX-2024-0004', performer: 'admin@fadigital.com', date: 'May 20, 2024 09:59 AM' },
-    { action: 'UPDATE_PRICING', desc: 'Updated MTN 10GB data price', performer: 'admin@fadigital.com', date: 'May 20, 2024 09:30 AM' },
-    { action: 'SUSPEND_USER', desc: 'Suspended user 0809 876 5432', performer: 'admin@fadigital.com', date: 'May 19, 2024 04:22 PM' },
-    { action: 'AGENT_SETTLEMENT', desc: 'Settled agent 0908 765 4321', performer: 'admin@fadigital.com', date: 'May 19, 2024 11:15 AM' },
-    { action: 'CREATE_SERVICE', desc: 'Added new service: DStv Compact', performer: 'admin@fadigital.com', date: 'May 18, 2024 02:45 PM' },
-  ];
+  const auditLogs: Array<{ action: string; desc: string; performer: string; date: string }> = [];
 
   const chartData = [
-    { label: 'May 14', value: '140px', amount: 'GH₵1.3M' },
-    { label: 'May 15', value: '170px', amount: 'GH₵1.5M' },
-    { label: 'May 16', value: '220px', amount: 'GH₵1.9M' },
-    { label: 'May 17', value: '130px', amount: 'GH₵1.25M' },
-    { label: 'May 18', value: '180px', amount: 'GH₵1.7M' },
-    { label: 'May 19', value: '190px', amount: 'GH₵1.8M' },
-    { label: 'May 20', value: '150px', amount: 'GH₵1.55M' },
+    { label: 'Mon', value: '4px', amount: 'GH₵0' },
+    { label: 'Tue', value: '4px', amount: 'GH₵0' },
+    { label: 'Wed', value: '4px', amount: 'GH₵0' },
+    { label: 'Thu', value: '4px', amount: 'GH₵0' },
+    { label: 'Fri', value: '4px', amount: 'GH₵0' },
+    { label: 'Sat', value: '4px', amount: 'GH₵0' },
+    { label: 'Sun', value: '4px', amount: 'GH₵0' },
   ];
 
   return (
@@ -120,10 +93,10 @@ export default function AdminDashboard() {
                 Total users
               </div>
               <div style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--color-text-primary)', margin: '0.15rem 0', fontFamily: 'monospace' }}>
-                24,568
+                0
               </div>
-              <div style={{ fontSize: '0.72rem', color: '#34D399', display: 'flex', alignItems: 'center', gap: '0.25rem', fontWeight: 500 }}>
-                <TrendingUp size={12} /> 12.5% vs yesterday
+              <div style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)', display: 'flex', alignItems: 'center', gap: '0.25rem', fontWeight: 500 }}>
+                <TrendingUp size={12} /> 0% vs yesterday
               </div>
             </div>
           </div>
@@ -138,10 +111,10 @@ export default function AdminDashboard() {
                 Active agents
               </div>
               <div style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--color-text-primary)', margin: '0.15rem 0', fontFamily: 'monospace' }}>
-                1,245
+                0
               </div>
-              <div style={{ fontSize: '0.72rem', color: '#34D399', display: 'flex', alignItems: 'center', gap: '0.25rem', fontWeight: 500 }}>
-                <TrendingUp size={12} /> 8.3% vs yesterday
+              <div style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)', display: 'flex', alignItems: 'center', gap: '0.25rem', fontWeight: 500 }}>
+                <TrendingUp size={12} /> 0% vs yesterday
               </div>
             </div>
           </div>
@@ -156,10 +129,10 @@ export default function AdminDashboard() {
                 Revenue today
               </div>
               <div style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--color-text-primary)', margin: '0.15rem 0', fontFamily: 'monospace' }}>
-                GH₵1,568,900.00
+                GH₵0.00
               </div>
-              <div style={{ fontSize: '0.72rem', color: '#34D399', display: 'flex', alignItems: 'center', gap: '0.25rem', fontWeight: 500 }}>
-                <TrendingUp size={12} /> 15.7% vs yesterday
+              <div style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)', display: 'flex', alignItems: 'center', gap: '0.25rem', fontWeight: 500 }}>
+                <TrendingUp size={12} /> 0% vs yesterday
               </div>
             </div>
           </div>
@@ -174,10 +147,10 @@ export default function AdminDashboard() {
                 Failed transactions
               </div>
               <div style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--color-text-primary)', margin: '0.15rem 0', fontFamily: 'monospace' }}>
-                102
+                0
               </div>
-              <div style={{ fontSize: '0.72rem', color: '#EF4444', display: 'flex', alignItems: 'center', gap: '0.25rem', fontWeight: 500 }}>
-                <TrendingDown size={12} /> 23.4% vs yesterday
+              <div style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)', display: 'flex', alignItems: 'center', gap: '0.25rem', fontWeight: 500 }}>
+                <TrendingDown size={12} /> 0% vs yesterday
               </div>
             </div>
           </div>

@@ -8,14 +8,7 @@ import { Search, RotateCcw } from 'lucide-react';
 export default function AdminTransactions() {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
-  const [transactions, setTransactions] = useState([
-    { id: 'TRX-2024-0001', user: '0803 123 4567', type: 'Data (MTN 10GB)', provider: 'MTN', amount: 'GH₵4,500.00', status: 'success', date: 'May 20, 2024 10:45 AM', actioned: false },
-    { id: 'TRX-2024-0002', user: '0701 234 5678', type: 'Airtime (Airtel ₦1,000)', provider: 'Airtel', amount: 'GH₵1,000.00', status: 'success', date: 'May 20, 2024 10:42 AM', actioned: false },
-    { id: 'TRX-2024-0003', user: '0806 345 6789', type: 'Data (Glo 5GB)', provider: 'Glo', amount: 'GH₵2,200.00', status: 'success', date: 'May 20, 2024 10:15 AM', actioned: false },
-    { id: 'TRX-2024-0004', user: '0908 765 4321', type: 'Airtime (MTN ₦500)', provider: 'MTN', amount: 'GH₵500.00', status: 'failed', date: 'May 20, 2024 09:58 AM', actioned: false },
-    { id: 'TRX-2024-0005', user: '0812 345 6789', type: 'Data (Airtel 2GB)', provider: 'Airtel', amount: 'GH₵1,100.00', status: 'failed', date: 'May 20, 2024 09:47 AM', actioned: false },
-    { id: 'TRX-2024-0006', user: '0709 876 5432', type: 'Data (9mobile 1GB)', provider: '9mobile', amount: 'GH₵600.00', status: 'processing', date: 'May 20, 2024 09:40 AM', actioned: false },
-  ]);
+  const [transactions, setTransactions] = useState<Array<{ id: string; user: string; type: string; provider: string; amount: string; status: string; date: string; actioned: boolean }>>([]);
 
   const handleRefund = (id: string) => {
     setTransactions(transactions.map(t => {

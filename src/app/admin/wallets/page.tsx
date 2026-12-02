@@ -5,20 +5,12 @@ import AppLayout from '@/components/AppLayout';
 import { CreditCard, PlusCircle, MinusCircle, CheckCircle } from 'lucide-react';
 
 export default function AdminWallets() {
-  const [users, setUsers] = useState([
-    { id: '1', name: 'Kwame Mensah', email: 'kwame@fadigital.com', phone: '0244123456', balance: 125680.50 },
-    { id: '2', name: 'John Oliver', email: 'john@example.com', phone: '0551234567', balance: 25680.50 },
-    { id: '3', name: 'Alice Johnson', email: 'alice@example.com', phone: '0701234568', balance: 5430.00 },
-  ]);
+  const [users, setUsers] = useState<Array<{ id: string; name: string; email: string; phone: string; balance: number }>>([]);
 
-  const [selectedUser, setSelectedUser] = useState('1');
+  const [selectedUser, setSelectedUser] = useState('');
   const [amount, setAmount] = useState('');
   const [action, setAction] = useState<'credit' | 'debit'>('credit');
-  const [logs, setLogs] = useState([
-    { id: 'FL-001', user: 'Kwame Mensah', amount: 'GH₵15,000.00', type: 'Credit', note: 'Admin approval deposit', date: 'May 20, 2024 09:12 AM' },
-    { id: 'FL-002', user: 'John Oliver', amount: 'GH₵2,500.00', type: 'Credit', note: 'MoMo deposit verification', date: 'May 19, 2024 04:30 PM' },
-    { id: 'FL-003', user: 'Alice Johnson', amount: 'GH₵300.00', type: 'Debit', note: 'Chargeback correction', date: 'May 18, 2024 11:20 AM' },
-  ]);
+  const [logs, setLogs] = useState<Array<{ id: string; user: string; amount: string; type: string; note: string; date: string }>>([]);
 
   const handleWalletUpdate = (e: React.FormEvent) => {
     e.preventDefault();

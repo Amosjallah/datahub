@@ -33,7 +33,7 @@ interface SaleItem {
 
 export default function AgentDashboard() {
   // Referral & Store link state
-  const [referralCode, setReferralCode] = useState('KWAME_AGENT_01');
+  const [referralCode, setReferralCode] = useState('');
   const [referralLink, setReferralLink] = useState('');
   const [copiedLink, setCopiedLink] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
@@ -63,22 +63,11 @@ export default function AgentDashboard() {
   const [bulkLoading, setBulkLoading] = useState(false);
   const [bulkProgress, setBulkProgress] = useState<{ current: number; total: number } | null>(null);
   const [bulkSuccessSummary, setBulkSuccessSummary] = useState<string | null>(null);
-  const [manualRows, setManualRows] = useState<ManualRow[]>([
-    { network: 'MTN', phone: '0244 123 456', type: 'Data', plan: '10GB', amount: 42.90, status: 'pending' },
-    { network: 'MTN', phone: '0558 345 678', type: 'Data', plan: '5GB', amount: 22.00, status: 'pending' },
-    { network: 'Telecel', phone: '0502 515 547', type: 'Data', plan: '10GB', amount: 40.15, status: 'pending' },
-    { network: 'AirtelTigo', phone: '0277 345 678', type: 'Data', plan: '5GB', amount: 20.90, status: 'pending' },
-  ]);
+  const [manualRows, setManualRows] = useState<ManualRow[]>([]);
 
   // Wallet and Sales State
-  const [walletBalance, setWalletBalance] = useState<number>(125680.50);
-  const [recentSales, setRecentSales] = useState<SaleItem[]>([
-    { id: '1234567890', customer: '0244 123 456', service: 'MTN 10GB', amount: 'GH₵43.00', status: 'success', date: 'Oct 07, 2026 10:45 AM' },
-    { id: '1234567889', customer: '0502 515 547', service: 'Airtime GH₵50.00', amount: 'GH₵50.00', status: 'success', date: 'Oct 07, 2026 10:42 AM' },
-    { id: '1234567888', customer: '0558 345 678', service: 'Telecel 5GB', amount: 'GH₵20.00', status: 'processing', date: 'Oct 06, 2026 09:15 PM' },
-    { id: '1234567887', customer: '0201 765 432', service: 'Dstv Compact', amount: 'GH₵220.00', status: 'success', date: 'Oct 06, 2026 08:11 PM' },
-    { id: '1234567886', customer: '0277 345 678', service: 'MTN 5GB', amount: 'GH₵23.00', status: 'success', date: 'Oct 05, 2026 07:30 PM' },
-  ]);
+  const [walletBalance, setWalletBalance] = useState<number>(0);
+  const [recentSales, setRecentSales] = useState<SaleItem[]>([]);
 
   // Fetch agent's real referral code if logged in
   useEffect(() => {
@@ -428,42 +417,16 @@ export default function AgentDashboard() {
     );
   };
 
-  const pricingTiers = [
-    { service: 'MTN 10GB', retail: 'GH₵46.80', agent: 'GH₵42.90', margin: 'GH₵3.90' },
-    { service: 'MTN 5GB', retail: 'GH₵24.00', agent: 'GH₵22.00', margin: 'GH₵2.00' },
-    { service: 'Telecel 10GB', retail: 'GH₵43.80', agent: 'GH₵40.15', margin: 'GH₵3.65' },
-    { service: 'AirtelTigo 10GB', retail: 'GH₵43.80', agent: 'GH₵40.15', margin: 'GH₵3.65' },
-    { service: 'MTN 20GB', retail: 'GH₵91.80', agent: 'GH₵84.15', margin: 'GH₵7.65' },
-  ];
+  const pricingTiers: { service: string; retail: string; agent: string; margin: string }[] = [];
 
-  const commissionHistory = [
-    { date: 'Oct 07, 2026', orderId: '1234567890', customer: '0244 123 456', service: 'MTN 10GB', commission: 'GH₵3.50' },
-    { date: 'Oct 07, 2026', orderId: '1234567889', customer: '0502 515 547', service: 'Airtime GH₵50.00', commission: 'GH₵1.50' },
-    { date: 'Oct 06, 2026', orderId: '1234567888', customer: '0558 345 678', service: 'Telecel 5GB', commission: 'GH₵2.00' },
-    { date: 'Oct 06, 2026', orderId: '1234567887', customer: '0201 765 432', service: 'Dstv Compact', commission: 'GH₵5.00' },
-    { date: 'Oct 05, 2026', orderId: '1234567886', customer: '0277 345 678', service: 'MTN 5GB', commission: 'GH₵2.00' },
-  ];
+  const commissionHistory: { date: string; orderId: string; customer: string; service: string; commission: string }[] = [];
 
-  const referrals = [
-    { name: 'Kofi Mensah', phone: '0244 123 456', type: 'Sub-agent', orders: 56, status: 'active', joined: 'Oct 01, 2026' },
-    { name: 'Ama Osei', phone: '0502 515 547', type: 'Customer', orders: 23, status: 'active', joined: 'Oct 02, 2026' },
-    { name: 'Kwabena Appiah', phone: '0558 345 678', type: 'Sub-agent', orders: 41, status: 'active', joined: 'Oct 03, 2026' },
-    { name: 'Akua Boateng', phone: '0201 765 432', type: 'Customer', orders: 12, status: 'new', joined: 'Oct 05, 2026' },
-    { name: 'Yaw Frimpong', phone: '0277 345 678', type: 'Customer', orders: 8, status: 'new', joined: 'Oct 06, 2026' },
-  ];
+  const referrals: { name: string; phone: string; type: string; orders: number; status: string; joined: string }[] = [];
 
-  const chartData = [
-    { label: 'Oct 01', value: '150px', amount: 'GH₵1,500' },
-    { label: 'Oct 02', value: '190px', amount: 'GH₵2,100' },
-    { label: 'Oct 03', value: '240px', amount: 'GH₵2,850' },
-    { label: 'Oct 04', value: '140px', amount: 'GH₵1,400' },
-    { label: 'Oct 05', value: '180px', amount: 'GH₵1,950' },
-    { label: 'Oct 06', value: '175px', amount: 'GH₵1,800' },
-    { label: 'Oct 07', value: '130px', amount: 'GH₵1,350' },
-  ];
+  const chartData: { label: string; value: string; amount: string }[] = [];
 
   return (
-    <AppLayout userName="Kwame Mensah" userRole="agent">
+    <AppLayout userName="Agent" userRole="agent">
       <div className="animate-fade-up">
 
         {/* 1. AGENT STOREFRONT & REFERRAL LINK CARD */}
@@ -590,10 +553,10 @@ export default function AgentDashboard() {
                 Commission earned
               </div>
               <div style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--color-text-primary)', margin: '0.15rem 0', fontFamily: 'monospace' }}>
-                GH₵124,568.00
+                GH₵0.00
               </div>
-              <div style={{ fontSize: '0.72rem', color: '#34D399', display: 'flex', alignItems: 'center', gap: '0.25rem', fontWeight: 500 }}>
-                <TrendingUp size={12} /> 16.3% vs last month
+              <div style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)', display: 'flex', alignItems: 'center', gap: '0.25rem', fontWeight: 500 }}>
+                <TrendingUp size={12} /> 0% vs last month
               </div>
             </div>
           </div>
@@ -608,10 +571,10 @@ export default function AgentDashboard() {
                 Orders processed
               </div>
               <div style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--color-text-primary)', margin: '0.15rem 0', fontFamily: 'monospace' }}>
-                {482 + (recentSales.length - 5)}
+                {recentSales.length}
               </div>
-              <div style={{ fontSize: '0.72rem', color: '#34D399', display: 'flex', alignItems: 'center', gap: '0.25rem', fontWeight: 500 }}>
-                <TrendingUp size={12} /> 24.7% vs last month
+              <div style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)', display: 'flex', alignItems: 'center', gap: '0.25rem', fontWeight: 500 }}>
+                <TrendingUp size={12} /> 0% vs last month
               </div>
             </div>
           </div>
@@ -626,10 +589,10 @@ export default function AgentDashboard() {
                 Active referrals
               </div>
               <div style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--color-text-primary)', margin: '0.15rem 0', fontFamily: 'monospace' }}>
-                32
+                0
               </div>
-              <div style={{ fontSize: '0.72rem', color: '#34D399', display: 'flex', alignItems: 'center', gap: '0.25rem', fontWeight: 500 }}>
-                <TrendingUp size={12} /> 10 this month
+              <div style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)', display: 'flex', alignItems: 'center', gap: '0.25rem', fontWeight: 500 }}>
+                <TrendingUp size={12} /> 0 this month
               </div>
             </div>
           </div>
@@ -1173,12 +1136,18 @@ export default function AgentDashboard() {
                   </div>
 
                   <div style={{ display: 'flex', justifyContent: 'space-around', width: '100%', height: '240px', alignItems: 'flex-end', zIndex: 2, paddingLeft: '4.5rem' }}>
-                    {chartData.map((d, idx) => (
-                      <div key={idx} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem', width: '40px' }}>
-                        <div style={{ width: '28px', height: d.value, background: 'linear-gradient(to top, var(--color-brand-primary), #3B82F6)', borderRadius: '4px 4px 0 0', position: 'relative' }} className="chart-bar" title={d.amount}></div>
-                        <span style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)', whiteSpace: 'nowrap' }}>{d.label.split(' ')[1]}</span>
+                    {chartData.length === 0 ? (
+                      <div style={{ alignSelf: 'center', color: 'var(--color-text-muted)', fontSize: '0.8rem' }}>
+                        No sales activity recorded yet.
                       </div>
-                    ))}
+                    ) : (
+                      chartData.map((d, idx) => (
+                        <div key={idx} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem', width: '40px' }}>
+                          <div style={{ width: '28px', height: d.value, background: 'linear-gradient(to top, var(--color-brand-primary), #3B82F6)', borderRadius: '4px 4px 0 0', position: 'relative' }} className="chart-bar" title={d.amount}></div>
+                          <span style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)', whiteSpace: 'nowrap' }}>{d.label.split(' ')[1]}</span>
+                        </div>
+                      ))
+                    )}
                   </div>
                 </div>
 
@@ -1208,28 +1177,36 @@ export default function AgentDashboard() {
                       </tr>
                     </thead>
                     <tbody>
-                      {recentSales.map((sale, idx) => (
-                        <tr key={idx} style={{ borderBottom: '1px solid var(--color-border-subtle)' }}>
-                          <td style={{ padding: '0.875rem 0', fontWeight: 600, color: 'var(--color-text-secondary)', fontFamily: 'monospace' }}>{sale.id}</td>
-                          <td style={{ padding: '0.875rem 0.5rem', fontFamily: 'monospace', color: 'var(--color-text-secondary)' }}>{sale.customer}</td>
-                          <td style={{ padding: '0.875rem 0.5rem', fontWeight: 600 }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                              <ProviderIcon provider={sale.service} size={16} />
-                              <span>{sale.service}</span>
-                            </div>
+                      {recentSales.length === 0 ? (
+                        <tr>
+                          <td colSpan={6} style={{ padding: '1.5rem 0', textAlign: 'center', color: 'var(--color-text-muted)', fontSize: '0.82rem' }}>
+                            No sales recorded yet.
                           </td>
-                          <td style={{ padding: '0.875rem 0.5rem', fontWeight: 700, fontFamily: 'monospace', color: 'var(--color-text-primary)' }}>{sale.amount}</td>
-                          <td style={{ padding: '0.875rem 0.5rem' }}>
-                            <span className={`badge ${
-                              sale.status === 'success' ? 'badge-success' : 
-                              sale.status === 'processing' ? 'badge-info' : 'badge-secondary'
-                            }`} style={{ textTransform: 'capitalize', fontSize: '0.68rem', padding: '0.15rem 0.5rem' }}>
-                              {sale.status}
-                            </span>
-                          </td>
-                          <td style={{ padding: '0.875rem 0', color: 'var(--color-text-muted)', fontSize: '0.75rem' }}>{sale.date}</td>
                         </tr>
-                      ))}
+                      ) : (
+                        recentSales.map((sale, idx) => (
+                          <tr key={idx} style={{ borderBottom: '1px solid var(--color-border-subtle)' }}>
+                            <td style={{ padding: '0.875rem 0', fontWeight: 600, color: 'var(--color-text-secondary)', fontFamily: 'monospace' }}>{sale.id}</td>
+                            <td style={{ padding: '0.875rem 0.5rem', fontFamily: 'monospace', color: 'var(--color-text-secondary)' }}>{sale.customer}</td>
+                            <td style={{ padding: '0.875rem 0.5rem', fontWeight: 600 }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                                <ProviderIcon provider={sale.service} size={16} />
+                                <span>{sale.service}</span>
+                              </div>
+                            </td>
+                            <td style={{ padding: '0.875rem 0.5rem', fontWeight: 700, fontFamily: 'monospace', color: 'var(--color-text-primary)' }}>{sale.amount}</td>
+                            <td style={{ padding: '0.875rem 0.5rem' }}>
+                              <span className={`badge ${
+                                sale.status === 'success' ? 'badge-success' : 
+                                sale.status === 'processing' ? 'badge-info' : 'badge-secondary'
+                              }`} style={{ textTransform: 'capitalize', fontSize: '0.68rem', padding: '0.15rem 0.5rem' }}>
+                                {sale.status}
+                              </span>
+                            </td>
+                            <td style={{ padding: '0.875rem 0', color: 'var(--color-text-muted)', fontSize: '0.75rem' }}>{sale.date}</td>
+                          </tr>
+                        ))
+                      )}
                     </tbody>
                   </table>
                 </div>
@@ -1261,19 +1238,27 @@ export default function AgentDashboard() {
                       </tr>
                     </thead>
                     <tbody>
-                      {pricingTiers.map((p, idx) => (
-                        <tr key={idx} style={{ borderBottom: '1px solid var(--color-border-subtle)' }}>
-                          <td style={{ padding: '0.625rem 0', fontWeight: 600, color: 'var(--color-text-secondary)' }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                              <ProviderIcon provider={p.service} size={16} />
-                              <span>{p.service}</span>
-                            </div>
+                      {pricingTiers.length === 0 ? (
+                        <tr>
+                          <td colSpan={4} style={{ padding: '1.25rem 0', textAlign: 'center', color: 'var(--color-text-muted)', fontSize: '0.8rem' }}>
+                            Visit <Link href="/agent/pricing" style={{ color: 'var(--color-brand-primary)', textDecoration: 'none' }}>Custom Pricing</Link> to configure your rates.
                           </td>
-                          <td style={{ padding: '0.625rem 0.35rem', fontFamily: 'monospace' }}>{p.retail}</td>
-                          <td style={{ padding: '0.625rem 0.35rem', fontFamily: 'monospace', fontWeight: 600, color: 'var(--color-text-primary)' }}>{p.agent}</td>
-                          <td style={{ padding: '0.625rem 0', fontWeight: 700, color: '#34D399', textAlign: 'right', fontFamily: 'monospace' }}>{p.margin}</td>
                         </tr>
-                      ))}
+                      ) : (
+                        pricingTiers.map((p, idx) => (
+                          <tr key={idx} style={{ borderBottom: '1px solid var(--color-border-subtle)' }}>
+                            <td style={{ padding: '0.625rem 0', fontWeight: 600, color: 'var(--color-text-secondary)' }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                                <ProviderIcon provider={p.service} size={16} />
+                                <span>{p.service}</span>
+                              </div>
+                            </td>
+                            <td style={{ padding: '0.625rem 0.35rem', fontFamily: 'monospace' }}>{p.retail}</td>
+                            <td style={{ padding: '0.625rem 0.35rem', fontFamily: 'monospace', fontWeight: 600, color: 'var(--color-text-primary)' }}>{p.agent}</td>
+                            <td style={{ padding: '0.625rem 0', fontWeight: 700, color: '#34D399', textAlign: 'right', fontFamily: 'monospace' }}>{p.margin}</td>
+                          </tr>
+                        ))
+                      )}
                     </tbody>
                   </table>
                 </div>
@@ -1282,13 +1267,13 @@ export default function AgentDashboard() {
                 <div style={{ borderTop: '1px solid var(--color-border)', paddingTop: '1rem' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', fontWeight: 600, color: 'var(--color-text-secondary)', marginBottom: '0.45rem' }}>
                     <span>Progress to Super Agent</span>
-                    <span style={{ color: 'var(--color-brand-primary)' }}>60%</span>
+                    <span style={{ color: 'var(--color-brand-primary)' }}>0%</span>
                   </div>
                   <div style={{ width: '100%', height: '6px', background: 'rgba(255,255,255,0.06)', borderRadius: '99px', overflow: 'hidden', marginBottom: '0.625rem' }}>
-                    <div style={{ width: '60%', height: '100%', background: 'linear-gradient(90deg, var(--color-brand-primary) 0%, #3B82F6 100%)', borderRadius: '99px' }}></div>
+                    <div style={{ width: '0%', height: '100%', background: 'linear-gradient(90deg, var(--color-brand-primary) 0%, #3B82F6 100%)', borderRadius: '99px' }}></div>
                   </div>
                   <div style={{ fontSize: '0.68rem', color: 'var(--color-text-muted)', lineHeight: '1.3' }}>
-                    <strong style={{ color: 'var(--color-text-primary)' }}>GH₵374,320.00</strong> more in sales to unlock Super Agent benefits
+                    Complete sales to progress toward <strong style={{ color: 'var(--color-text-primary)' }}>Super Agent</strong> tier benefits
                   </div>
                 </div>
 
@@ -1317,20 +1302,28 @@ export default function AgentDashboard() {
                       </tr>
                     </thead>
                     <tbody>
-                      {commissionHistory.map((c, idx) => (
-                        <tr key={idx} style={{ borderBottom: '1px solid var(--color-border-subtle)' }}>
-                          <td style={{ padding: '0.625rem 0', color: 'var(--color-text-muted)', fontSize: '0.75rem' }}>{c.date.split(',')[0]}</td>
-                          <td style={{ padding: '0.625rem 0.35rem', fontFamily: 'monospace' }}>{c.orderId}</td>
-                          <td style={{ padding: '0.625rem 0.35rem', fontFamily: 'monospace', color: 'var(--color-text-muted)' }}>{c.customer.split(' ')[0]}</td>
-                          <td style={{ padding: '0.625rem 0.35rem', fontWeight: 600 }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                              <ProviderIcon provider={c.service} size={16} />
-                              <span>{c.service}</span>
-                            </div>
+                      {commissionHistory.length === 0 ? (
+                        <tr>
+                          <td colSpan={5} style={{ padding: '1.25rem 0', textAlign: 'center', color: 'var(--color-text-muted)', fontSize: '0.8rem' }}>
+                            No commissions earned yet.
                           </td>
-                          <td style={{ padding: '0.625rem 0', fontWeight: 700, color: '#34D399', textAlign: 'right', fontFamily: 'monospace' }}>{c.commission}</td>
                         </tr>
-                      ))}
+                      ) : (
+                        commissionHistory.map((c, idx) => (
+                          <tr key={idx} style={{ borderBottom: '1px solid var(--color-border-subtle)' }}>
+                            <td style={{ padding: '0.625rem 0', color: 'var(--color-text-muted)', fontSize: '0.75rem' }}>{c.date.split(',')[0]}</td>
+                            <td style={{ padding: '0.625rem 0.35rem', fontFamily: 'monospace' }}>{c.orderId}</td>
+                            <td style={{ padding: '0.625rem 0.35rem', fontFamily: 'monospace', color: 'var(--color-text-muted)' }}>{c.customer.split(' ')[0]}</td>
+                            <td style={{ padding: '0.625rem 0.35rem', fontWeight: 600 }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                                <ProviderIcon provider={c.service} size={16} />
+                                <span>{c.service}</span>
+                              </div>
+                            </td>
+                            <td style={{ padding: '0.625rem 0', fontWeight: 700, color: '#34D399', textAlign: 'right', fontFamily: 'monospace' }}>{c.commission}</td>
+                          </tr>
+                        ))
+                      )}
                     </tbody>
                   </table>
                 </div>
@@ -1361,22 +1354,30 @@ export default function AgentDashboard() {
                       </tr>
                     </thead>
                     <tbody>
-                      {referrals.map((r, idx) => (
-                        <tr key={idx} style={{ borderBottom: '1px solid var(--color-border-subtle)' }}>
-                          <td style={{ padding: '0.625rem 0', fontWeight: 600, color: 'var(--color-text-secondary)' }}>{r.name}</td>
-                          <td style={{ padding: '0.625rem 0.35rem', fontFamily: 'monospace', color: 'var(--color-text-muted)' }}>{r.phone}</td>
-                          <td style={{ padding: '0.625rem 0.35rem', color: 'var(--color-text-secondary)' }}>{r.type}</td>
-                          <td style={{ padding: '0.625rem 0.35rem', fontWeight: 600, textAlign: 'center' }}>{r.orders}</td>
-                          <td style={{ padding: '0.625rem 0.35rem' }}>
-                            <span className={`badge ${
-                              r.status === 'active' ? 'badge-success' : 'badge-info'
-                            }`} style={{ textTransform: 'capitalize', fontSize: '0.65rem', padding: '0.1rem 0.4rem' }}>
-                              {r.status}
-                            </span>
+                      {referrals.length === 0 ? (
+                        <tr>
+                          <td colSpan={6} style={{ padding: '1.25rem 0', textAlign: 'center', color: 'var(--color-text-muted)', fontSize: '0.8rem' }}>
+                            No referrals yet. Share your link to start earning!
                           </td>
-                          <td style={{ padding: '0.625rem 0', color: 'var(--color-text-muted)', fontSize: '0.72rem', textAlign: 'right' }}>{r.joined.split(',')[0]}</td>
                         </tr>
-                      ))}
+                      ) : (
+                        referrals.map((r, idx) => (
+                          <tr key={idx} style={{ borderBottom: '1px solid var(--color-border-subtle)' }}>
+                            <td style={{ padding: '0.625rem 0', fontWeight: 600, color: 'var(--color-text-secondary)' }}>{r.name}</td>
+                            <td style={{ padding: '0.625rem 0.35rem', fontFamily: 'monospace', color: 'var(--color-text-muted)' }}>{r.phone}</td>
+                            <td style={{ padding: '0.625rem 0.35rem', color: 'var(--color-text-secondary)' }}>{r.type}</td>
+                            <td style={{ padding: '0.625rem 0.35rem', fontWeight: 600, textAlign: 'center' }}>{r.orders}</td>
+                            <td style={{ padding: '0.625rem 0.35rem' }}>
+                              <span className={`badge ${
+                                r.status === 'active' ? 'badge-success' : 'badge-info'
+                              }`} style={{ textTransform: 'capitalize', fontSize: '0.65rem', padding: '0.1rem 0.4rem' }}>
+                                {r.status}
+                              </span>
+                            </td>
+                            <td style={{ padding: '0.625rem 0', color: 'var(--color-text-muted)', fontSize: '0.72rem', textAlign: 'right' }}>{r.joined.split(',')[0]}</td>
+                          </tr>
+                        ))
+                      )}
                     </tbody>
                   </table>
                 </div>

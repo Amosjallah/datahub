@@ -17,7 +17,7 @@ interface AppLayoutProps {
   userName?: string;
 }
 
-export default function AppLayout({ children, userRole = 'customer', userName = 'Kwame' }: AppLayoutProps) {
+export default function AppLayout({ children, userRole = 'customer', userName = 'User' }: AppLayoutProps) {
   const pathname = usePathname();
   const router = useRouter();
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -79,7 +79,7 @@ export default function AppLayout({ children, userRole = 'customer', userName = 
   if (isAdmin) tagline = 'Admin Panel';
 
   // Topbar wallet balance widget configurations (GHC currency symbol: GH₵)
-  const walletBalanceText = (isAgent || isAdmin) ? 'GH₵125,680.50' : 'GH₵25,680.50';
+  const walletBalanceText = (isAgent || isAdmin) ? 'GH₵0.00' : 'GH₵0.00';
 
   // Bottom card configs
   let promoTitle = 'Earn more with';

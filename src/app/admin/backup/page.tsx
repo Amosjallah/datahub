@@ -194,56 +194,18 @@ export default function AdminBackupRestore() {
 
   // Compile export data helper
   const getMockTableData = (tableKey: string) => {
+    // Returns empty arrays — real data fetched from Supabase in live mode
     switch (tableKey) {
-      case 'users':
-        return [
-          { id: '1', name: 'Kwame Mensah', email: 'kwame@fadigital.com', phone: '0244123456', role: 'agent', kyc_status: 'approved', referral_code: 'KWAME56', created_at: '2026-01-10T08:00:00Z' },
-          { id: '2', name: 'John Oliver', email: 'john@example.com', phone: '0551234567', role: 'customer', kyc_status: 'approved', referral_code: 'JOHNOL', created_at: '2026-02-14T09:12:00Z' },
-          { id: '3', name: 'Alice Johnson', email: 'alice@example.com', phone: '0701234568', role: 'agent', kyc_status: 'pending', referral_code: 'ALICEJ', created_at: '2026-03-20T14:45:00Z' },
-          { id: '4', name: 'David Amadi', email: 'david@example.com', phone: '0806345678', role: 'customer', kyc_status: 'approved', referral_code: 'DAVIDA', created_at: '2026-04-01T10:05:00Z' },
-          { id: '5', name: 'Sarah Ibrahim', email: 'sarah@example.com', phone: '0908765432', role: 'agent', kyc_status: 'rejected', referral_code: 'SARAHA', created_at: '2026-04-18T16:32:00Z' },
-        ];
-      case 'wallets':
-        return [
-          { id: 'w1', user_id: '1', currency: 'GHS', cached_balance: 125680.50, created_at: '2026-01-10T08:05:00Z' },
-          { id: 'w2', user_id: '2', currency: 'GHS', cached_balance: 25680.50, created_at: '2026-02-14T09:15:00Z' },
-          { id: 'w3', user_id: '3', currency: 'GHS', cached_balance: 5430.00, created_at: '2026-03-20T14:50:00Z' },
-          { id: 'w4', user_id: '4', currency: 'GHS', cached_balance: 150.00, created_at: '2026-04-01T10:10:00Z' },
-          { id: 'w5', user_id: '5', currency: 'GHS', cached_balance: 0.00, created_at: '2026-04-18T16:35:00Z' },
-        ];
-      case 'services':
-        return [
-          { id: 's1', type: 'data', name: 'MTN Data CG 5GB', network: 'MTN', retail_price: 20.00, agent_price: 18.00, api_price: 16.50, is_active: true },
-          { id: 's2', type: 'data', name: 'MTN Data CG 10GB', network: 'MTN', retail_price: 40.00, agent_price: 36.50, api_price: 33.00, is_active: true },
-          { id: 's3', type: 'airtime', name: 'Telecel Airtime', network: 'Telecel', retail_price: 10.00, agent_price: 9.50, api_price: 9.20, is_active: true },
-          { id: 's4', type: 'data', name: 'Airtel Data CG 2GB', network: 'AirtelTigo', retail_price: 11.00, agent_price: 9.50, api_price: 8.50, is_active: true },
-          { id: 's5', type: 'data', name: 'Glo Data 5GB', network: 'STARTIMES', retail_price: 22.00, agent_price: 20.00, api_price: 18.00, is_active: false },
-        ];
-      case 'wallet_transactions':
-        return [
-          { id: 'tx-001', wallet_id: 'w1', amount: 5000.00, type: 'credit', reference: 'REF-889102-MOMO', description: 'Bank transfer deposit', created_at: '2026-07-01T08:00:00Z' },
-          { id: 'tx-002', wallet_id: 'w2', amount: 20.00, type: 'debit', reference: 'VTU_1719234812_QWSX', description: 'Recharge for 0551234567', created_at: '2026-07-02T10:14:00Z' },
-        ];
-      case 'transaction_records':
-        return [
-          { id: 'r1', user_id: '2', service_id: 's1', amount: 20.00, recipient: '0551234567', status: 'success', provider_reference: 'FLW-TX-998822', created_at: '2026-07-02T10:14:00Z' },
-          { id: 'r2', user_id: '4', service_id: 's4', amount: 11.00, recipient: '0203334445', status: 'failed', provider_reference: 'Error: Provider Timeout', created_at: '2026-07-03T11:45:00Z' },
-        ];
-      case 'beneficiaries':
-        return [
-          { id: 'b1', user_id: '2', name: 'My Mom', phone: '0244987654', network: 'MTN' },
-          { id: 'b2', user_id: '2', name: 'Work Phone', phone: '0209998887', network: 'Telecel' },
-        ];
-      case 'support_tickets':
-        return [
-          { id: 't1', user_id: '2', subject: 'Data purchase failed', category: 'VTU Data', priority: 'high', message: 'I tried to buy MTN 5GB data and my wallet was debited but no data received.', status: 'open' },
-          { id: 't2', user_id: '4', subject: 'Wallet funding issue', category: 'Payments', priority: 'medium', message: 'I funded GHS 100 via Flutterwave but my balance hasn\'t updated.', status: 'resolved' },
-        ];
-      default:
-        return [];
+      case 'users': return [];
+      case 'wallets': return [];
+      case 'services': return [];
+      case 'wallet_transactions': return [];
+      case 'transaction_records': return [];
+      case 'beneficiaries': return [];
+      case 'support_tickets': return [];
+      default: return [];
     }
   };
-
   // Perform Backup/Export
   const handleExport = async () => {
     setIsExporting(true);

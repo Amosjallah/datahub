@@ -14,12 +14,7 @@ export default function AgentBulk() {
   const [progress, setProgress] = useState<{ current: number; total: number } | null>(null);
   const [batchCompleted, setBatchCompleted] = useState<string | null>(null);
 
-  const [records, setRecords] = useState([
-    { phone: '0244 111 222', network: 'MTN', amount: 'GH₵22.00', numAmount: 22.00, plan: '5GB', status: 'Pending' },
-    { phone: '0559 998 887', network: 'MTN', amount: 'GH₵42.90', numAmount: 42.90, plan: '10GB', status: 'Pending' },
-    { phone: '0502 777 665', network: 'Telecel', amount: 'GH₵40.15', numAmount: 40.15, plan: '10GB', status: 'Pending' },
-    { phone: '0277 555 443', network: 'AirtelTigo', amount: 'GH₵12.32', numAmount: 12.32, plan: '3GB', status: 'Pending' },
-  ]);
+  const [records, setRecords] = useState<Array<{ phone: string; network: string; amount: string; numAmount: number; plan: string; status: string }>>([]);
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -214,23 +209,31 @@ export default function AgentBulk() {
                   </tr>
                 </thead>
                 <tbody>
-                  {records.map((r, idx) => (
-                    <tr key={idx} style={{ borderBottom: '1px solid var(--color-border-subtle)' }}>
-                      <td style={{ padding: '0.5rem 0.75rem', fontFamily: 'monospace', fontWeight: 600, color: 'var(--color-text-primary)' }}>{r.phone}</td>
-                      <td style={{ padding: '0.5rem' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
-                          <ProviderIcon provider={r.network} size={12} />
-                          <span>{r.network}</span>
-                        </div>
-                      </td>
-                      <td style={{ padding: '0.5rem', fontFamily: 'monospace' }}>{r.plan}</td>
-                      <td style={{ padding: '0.5rem', textAlign: 'right' }}>
-                        <span className={`badge ${r.status === 'Success' ? 'badge-success' : r.status === 'Failed' ? 'badge-danger' : 'badge-warning'}`} style={{ fontSize: '0.65rem' }}>
-                          {r.status}
-                        </span>
+                  {records.length === 0 ? (
+                    <tr>
+                      <td colSpan={4} style={{ padding: '2rem 0', textAlign: 'center', color: 'var(--color-text-muted)', fontSize: '0.82rem' }}>
+                        No CSV records uploaded yet.
                       </td>
                     </tr>
-                  ))}
+                  ) : (
+                    records.map((r, idx) => (
+                      <tr key={idx} style={{ borderBottom: '1px solid var(--color-border-subtle)' }}>
+                        <td style={{ padding: '0.5rem 0.75rem', fontFamily: 'monospace', fontWeight: 600, color: 'var(--color-text-primary)' }}>{r.phone}</td>
+                        <td style={{ padding: '0.5rem' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+                            <ProviderIcon provider={r.network} size={12} />
+                            <span>{r.network}</span>
+                          </div>
+                        </td>
+                        <td style={{ padding: '0.5rem', fontFamily: 'monospace' }}>{r.plan}</td>
+                        <td style={{ padding: '0.5rem', textAlign: 'right' }}>
+                          <span className={`badge ${r.status === 'Success' ? 'badge-success' : r.status === 'Failed' ? 'badge-danger' : 'badge-warning'}`} style={{ fontSize: '0.65rem' }}>
+                            {r.status}
+                          </span>
+                        </td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>

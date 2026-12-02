@@ -5,13 +5,7 @@ import AppLayout from '@/components/AppLayout';
 import { Shield, ShieldAlert, Key, RefreshCw } from 'lucide-react';
 
 export default function AdminLogs() {
-  const [logs, setLogs] = useState([
-    { id: 'LOG-001', action: 'REVERSE_TRANSACTION', desc: 'Reversed transaction TRX-2024-0004 for customer 0908765432', performer: 'admin@fadigital.com', ip: '197.251.12.87', date: 'May 20, 2024 09:59 AM' },
-    { id: 'LOG-002', action: 'UPDATE_PRICING', desc: 'Updated MTN Data CG 10GB wholesale cost to GH₵33.00', performer: 'admin@fadigital.com', ip: '197.251.12.87', date: 'May 20, 2024 09:30 AM' },
-    { id: 'LOG-003', action: 'SUSPEND_USER', desc: 'Suspended Sarah Ibrahim (sarah@example.com) for fraud reports', performer: 'admin@fadigital.com', ip: '197.251.12.87', date: 'May 19, 2024 04:22 PM' },
-    { id: 'LOG-004', action: 'AGENT_SETTLEMENT', desc: 'Settled reseller commissions to Alice Johnson wallet', performer: 'billing@fadigital.com', ip: '197.251.8.12', date: 'May 19, 2024 11:15 AM' },
-    { id: 'LOG-005', action: 'API_KEY_ROTATION', desc: 'Rotated Flutterwave gateway authorization keys', performer: 'system-bot', ip: '127.0.0.1', date: 'May 18, 2024 02:45 PM' },
-  ]);
+  const [logs, setLogs] = useState<Array<{ id: string; action: string; desc: string; performer: string; ip: string; date: string }>>([]);
 
   const [search, setSearch] = useState('');
 

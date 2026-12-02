@@ -20,10 +20,7 @@ export default function BeneficiariesIndex() {
   const [network, setNetwork] = useState('MTN');
   const [userName, setUserName] = useState('User');
 
-  const [beneficiaries, setBeneficiaries] = useState<Beneficiary[]>([
-    { id: '1', name: 'Mum', phone: '0244111222', network: 'MTN' },
-    { id: '2', name: 'Dad', phone: '0205333444', network: 'Telecel' },
-  ]);
+  const [beneficiaries, setBeneficiaries] = useState<Beneficiary[]>([]);
 
   useEffect(() => {
     // Load persisted beneficiaries
@@ -120,6 +117,11 @@ export default function BeneficiariesIndex() {
         )}
 
         {/* Beneficiaries Grid */}
+        {beneficiaries.length === 0 ? (
+          <div className="card" style={{ padding: '3rem 1.5rem', textAlign: 'center', color: 'var(--color-text-muted)', fontSize: '0.875rem' }}>
+            No saved beneficiaries yet. Click &ldquo;+ Add Beneficiary&rdquo; to save a number.
+          </div>
+        ) : (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: '0.875rem' }}>
           {beneficiaries.map((ben) => (
             <div key={ben.id} className="card" style={{ padding: '1.25rem', position: 'relative' }}>
@@ -161,6 +163,7 @@ export default function BeneficiariesIndex() {
             </div>
           ))}
         </div>
+        )}
       </div>
     </AppLayout>
   );

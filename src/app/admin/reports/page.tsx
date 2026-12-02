@@ -6,19 +6,19 @@ import { TrendingUp, TrendingDown, DollarSign, ArrowUpRight } from 'lucide-react
 
 export default function AdminReports() {
   const summaries = [
-    { label: 'Total Transaction Volume', val: 'GH₵45,689,120.00', change: '+12.4%', up: true },
-    { label: 'Total System Revenue', val: 'GH₵4,568,912.00', change: '+15.2%', up: true },
-    { label: 'Total Profit Margins', val: 'GH₵456,891.20', change: '+8.6%', up: true },
-    { label: 'Gateway API Costs', val: 'GH₵4,112,020.80', change: '-2.1%', up: false },
+    { label: 'Total Transaction Volume', val: 'GH₵0.00', change: '0.0%', up: true },
+    { label: 'Total System Revenue', val: 'GH₵0.00', change: '0.0%', up: true },
+    { label: 'Total Profit Margins', val: 'GH₵0.00', change: '0.0%', up: true },
+    { label: 'Gateway API Costs', val: 'GH₵0.00', change: '0.0%', up: true },
   ];
 
   const graphData = [
-    { month: 'Jan', revenue: '30px', amount: 'GH₵300K' },
-    { month: 'Feb', revenue: '55px', amount: 'GH₵550K' },
-    { month: 'Mar', revenue: '90px', amount: 'GH₵900K' },
-    { month: 'Apr', revenue: '120px', amount: 'GH₵1.2M' },
-    { month: 'May', revenue: '160px', amount: 'GH₵1.6M' },
-    { month: 'Jun', revenue: '220px', amount: 'GH₵2.2M' },
+    { month: 'Jan', revenue: '4px', amount: 'GH₵0' },
+    { month: 'Feb', revenue: '4px', amount: 'GH₵0' },
+    { month: 'Mar', revenue: '4px', amount: 'GH₵0' },
+    { month: 'Apr', revenue: '4px', amount: 'GH₵0' },
+    { month: 'May', revenue: '4px', amount: 'GH₵0' },
+    { month: 'Jun', revenue: '4px', amount: 'GH₵0' },
   ];
 
   return (

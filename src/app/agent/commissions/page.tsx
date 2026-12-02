@@ -7,21 +7,15 @@ import { Award, ArrowUpRight } from 'lucide-react';
 
 export default function AgentCommissions() {
   const stats = [
-    { label: 'Unpaid Commission Balance', val: 'GH₵15,480.00' },
-    { label: 'Accumulated Earnings', val: 'GH₵124,568.00' },
-    { label: 'Sub-agent Referral Royalties', val: 'GH₵8,920.00' },
+    { label: 'Unpaid Commission Balance', val: 'GH₵0.00' },
+    { label: 'Accumulated Earnings', val: 'GH₵0.00' },
+    { label: 'Sub-agent Referral Royalties', val: 'GH₵0.00' },
   ];
 
-  const commissions = [
-    { date: 'May 20, 2024', orderId: '1234567890', customer: '0803 123 4567', service: 'MTN 10GB', type: 'Reseller Discount', commission: 'GH₵450.00' },
-    { date: 'May 20, 2024', orderId: '1234567889', customer: '0701 234 5678', service: 'Airtime GH₵1,000', type: 'Reseller Discount', commission: 'GH₵50.00' },
-    { date: 'May 19, 2024', orderId: '1234567888', customer: '0806 345 6789', service: 'Glo 5GB', type: 'Reseller Discount', commission: 'GH₵300.00' },
-    { date: 'May 19, 2024', orderId: '1234567887', customer: '0908 765 4321', service: 'Dstv Compact', type: 'Reseller Discount', commission: 'GH₵700.00' },
-    { date: 'May 18, 2024', orderId: '1234567886', customer: 'John Okafor (Sub)', service: 'MTN 5GB', type: 'Referral Royalty (5%)', commission: 'GH₵25.00' },
-  ];
+  const commissions: Array<{ date: string; orderId: string; customer: string; service: string; type: string; commission: string }> = [];
 
   return (
-    <AppLayout userName="Kwame Mensah" userRole="agent">
+    <AppLayout userName="Agent" userRole="agent">
       <div className="animate-fade-up">
         {/* Header */}
         <div style={{ marginBottom: '2rem' }}>
@@ -57,25 +51,33 @@ export default function AgentCommissions() {
               </tr>
             </thead>
             <tbody>
-              {commissions.map((c, idx) => (
-                <tr key={idx} style={{ borderBottom: '1px solid var(--color-border-subtle)' }}>
-                  <td style={{ padding: '1rem 1.25rem', color: 'var(--color-text-muted)', fontSize: '0.75rem' }}>{c.date}</td>
-                  <td style={{ padding: '1rem 0.5rem', fontFamily: 'monospace', color: 'var(--color-text-secondary)' }}>{c.orderId}</td>
-                  <td style={{ padding: '1rem 0.5rem', fontWeight: 600, color: 'var(--color-text-primary)' }}>{c.customer}</td>
-                  <td style={{ padding: '1rem 0.5rem' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                      <ProviderIcon provider={c.service} size={16} />
-                      <span style={{ color: 'var(--color-text-secondary)', fontWeight: 600 }}>{c.service}</span>
-                    </div>
+              {commissions.length === 0 ? (
+                <tr>
+                  <td colSpan={6} style={{ padding: '2.5rem 1rem', textAlign: 'center', color: 'var(--color-text-muted)' }}>
+                    No commission earnings recorded yet.
                   </td>
-                  <td style={{ padding: '1rem 0.5rem' }}>
-                    <span className="badge" style={{ backgroundColor: c.type.includes('Referral') ? 'rgba(139,92,246,0.1)' : 'rgba(16,185,129,0.1)', color: c.type.includes('Referral') ? '#8B5CF6' : '#10B981', fontWeight: 600 }}>
-                      {c.type}
-                    </span>
-                  </td>
-                  <td style={{ padding: '1rem 1.25rem', textAlign: 'right', fontWeight: 700, color: '#10B981', fontFamily: 'monospace' }}>{c.commission}</td>
                 </tr>
-              ))}
+              ) : (
+                commissions.map((c, idx) => (
+                  <tr key={idx} style={{ borderBottom: '1px solid var(--color-border-subtle)' }}>
+                    <td style={{ padding: '1rem 1.25rem', color: 'var(--color-text-muted)', fontSize: '0.75rem' }}>{c.date}</td>
+                    <td style={{ padding: '1rem 0.5rem', fontFamily: 'monospace', color: 'var(--color-text-secondary)' }}>{c.orderId}</td>
+                    <td style={{ padding: '1rem 0.5rem', fontWeight: 600, color: 'var(--color-text-primary)' }}>{c.customer}</td>
+                    <td style={{ padding: '1rem 0.5rem' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                        <ProviderIcon provider={c.service} size={16} />
+                        <span style={{ color: 'var(--color-text-secondary)', fontWeight: 600 }}>{c.service}</span>
+                      </div>
+                    </td>
+                    <td style={{ padding: '1rem 0.5rem' }}>
+                      <span className="badge" style={{ backgroundColor: c.type.includes('Referral') ? 'rgba(139,92,246,0.1)' : 'rgba(16,185,129,0.1)', color: c.type.includes('Referral') ? '#8B5CF6' : '#10B981', fontWeight: 600 }}>
+                        {c.type}
+                      </span>
+                    </td>
+                    <td style={{ padding: '1rem 1.25rem', textAlign: 'right', fontWeight: 700, color: '#10B981', fontFamily: 'monospace' }}>{c.commission}</td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>

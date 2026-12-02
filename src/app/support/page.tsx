@@ -5,13 +5,10 @@ import Link from 'next/link';
 import AppLayout from '@/components/AppLayout';
 
 export default function SupportIndex() {
-  const tickets = [
-    { id: 'TKT-9941', subject: 'Wallet not credited via MTN MoMo', status: 'open', date: '1 hour ago', category: 'wallet' },
-    { id: 'TKT-8280', subject: 'Refund confirmation request', status: 'resolved', date: '3 days ago', category: 'refund' },
-  ];
+  const tickets: Array<{ id: string; subject: string; status: string; date: string; category: string }> = [];
 
   return (
-    <AppLayout userName="Kwame Mensah" userRole="customer">
+    <AppLayout userName="User" userRole="customer">
       <div className="animate-fade-up">
         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.75rem' }}>
           <div>
@@ -100,7 +97,14 @@ export default function SupportIndex() {
 
         {/* Tickets List */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.625rem' }}>
-          {tickets.map((t) => (
+          {tickets.length === 0 ? (
+            <div className="card">
+              <div className="card-body" style={{ textAlign: 'center', padding: '2.5rem 1rem', color: 'var(--color-text-muted)', fontSize: '0.875rem' }}>
+                No support tickets yet. Click &ldquo;+ New Ticket&rdquo; if you need assistance.
+              </div>
+            </div>
+          ) : (
+            tickets.map((t) => (
             <div key={t.id} className="card">
               <div className="card-body" style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
                 <div style={{
@@ -126,7 +130,8 @@ export default function SupportIndex() {
                 </span>
               </div>
             </div>
-          ))}
+          ))
+          )}
         </div>
       </div>
     </AppLayout>

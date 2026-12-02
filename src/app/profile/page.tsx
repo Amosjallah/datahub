@@ -15,7 +15,7 @@ export default function Profile() {
   const [passLoading, setPassLoading] = useState(false);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
-  const referralCode = 'FA-DATA-77';
+  const referralCode = '';
 
   useEffect(() => {
     async function loadProfile() {

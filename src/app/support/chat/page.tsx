@@ -30,7 +30,7 @@ const agentReplies: Record<string, string> = {
   default: "Thanks for reaching out! I'm reviewing your account details now. Could you please describe the issue in more detail?",
   hello: "Hello! 👋 Welcome to FA Digital Live Support. I'm your dedicated support agent. How can I help you today?",
   hi: "Hi there! 😊 Great to have you here. I'm ready to assist. What can I help you with?",
-  wallet: "I can see your wallet activity in real-time right now. Your current balance is GH₵25,680.50. Is there a specific transaction you'd like me to look into?",
+  wallet: "I can help check your wallet activity. Please visit the Wallet page for your live balance, or share a specific transaction reference for me to look into.",
   mtn: "I'm checking MTN network status for your account. MTN MoMo services are currently operational. If you experienced an issue, I can escalate it — please share the transaction reference.",
   refund: "I've pulled up your account's recent transactions on my end. To process a refund, I'll need the transaction reference (e.g. TX_MTN_XXXX) and the date of the transaction. Please provide those.",
   failed: "I can see some transaction activity on my screen. Let me trace the failed transaction. Could you share the reference ID? It usually starts with TX_ and can be found in your transaction history.",
@@ -102,40 +102,17 @@ export default function LiveChatPage() {
   ]);
   const [input, setInput] = useState('');
   const [typing, setTyping] = useState(false);
-  const [liveTransactions, setLiveTransactions] = useState<LiveTransaction[]>(() =>
-    Array.from({ length: 5 }, makeTransaction).map((t) => ({ ...t, isNew: false }))
-  );
+  const [liveTransactions] = useState<LiveTransaction[]>([]);
   const [txPaused, setTxPaused] = useState(false);
   const [panelExpanded, setPanelExpanded] = useState(true);
   const [agentOnline] = useState(true);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const txIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   // Auto-scroll chat
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
-
-  // Live transaction ticker
-  const startTicker = useCallback(() => {
-    if (txIntervalRef.current) clearInterval(txIntervalRef.current);
-    txIntervalRef.current = setInterval(() => {
-      if (!txPaused) {
-        setLiveTransactions((prev) => {
-          const newTx = makeTransaction();
-          // Age older entries
-          const aged = prev.map((t) => ({ ...t, isNew: false }));
-          return [newTx, ...aged].slice(0, 12);
-        });
-      }
-    }, 3200);
-  }, [txPaused]);
-
-  useEffect(() => {
-    startTicker();
-    return () => { if (txIntervalRef.current) clearInterval(txIntervalRef.current); };
-  }, [startTicker, txPaused]);
 
   const sendMessage = () => {
     const trimmed = input.trim();
@@ -186,7 +163,7 @@ export default function LiveChatPage() {
   };
 
   return (
-    <AppLayout userName="Kwame Mensah" userRole="customer">
+    <AppLayout userName="User" userRole="customer">
       <div className="animate-fade-up" style={{ display: 'flex', flexDirection: 'column', gap: '0' }}>
         {/* Page Header */}
         <div style={{ marginBottom: '1.5rem' }}>
@@ -533,7 +510,12 @@ export default function LiveChatPage() {
                   flex: 1, overflowY: 'auto',
                   scrollbarWidth: 'thin', scrollbarColor: 'rgba(255,255,255,0.06) transparent',
                 }}>
-                  {liveTransactions.map((tx, idx) => (
+                  {liveTransactions.length === 0 ? (
+                    <div style={{ padding: '2.5rem 1rem', textAlign: 'center', color: 'var(--color-text-muted)', fontSize: '0.8rem' }}>
+                      No recent transactions yet.
+                    </div>
+                  ) : (
+                    liveTransactions.map((tx, idx) => (
                     <div
                       key={tx.id}
                       style={{
@@ -584,7 +566,8 @@ export default function LiveChatPage() {
                         </div>
                       </div>
                     </div>
-                  ))}
+                  ))
+                  )}
                 </div>
 
                 {/* Footer stats */}
