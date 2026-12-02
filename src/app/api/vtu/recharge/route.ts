@@ -1,9 +1,11 @@
 import { NextResponse } from 'next/server';
 import { VtuTransactionService } from '@/services/VtuTransactionService';
 import { DatamartGHProviderAdapter } from '@/services/providers/DatamartGHProviderAdapter';
+import { XpressPortalProviderAdapter } from '@/services/providers/XpressPortalProviderAdapter';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 
 const datamartProvider = new DatamartGHProviderAdapter();
+const xpressPortalProvider = new XpressPortalProviderAdapter();
 const vtuService = new VtuTransactionService(datamartProvider);
 
 export async function POST(request: Request) {
@@ -102,9 +104,11 @@ export async function POST(request: Request) {
 
 export async function GET() {
   try {
-    const [datamartPlans, datamartBalance] = await Promise.allSettled([
+    const [datamartPlans, datamartBalance, xpressBalance, xpressServices] = await Promise.allSettled([
       datamartProvider.getPlans(),
       datamartProvider.getWalletBalance(),
+      xpressPortalProvider.getWalletBalance(),
+      xpressPortalProvider.getServices(),
     ]);
 
     const dmPlansList = datamartPlans.status === 'fulfilled' ? datamartPlans.value : [];
@@ -120,6 +124,10 @@ export async function GET() {
         datamartGH: {
           plans: activePlans,
           balance: datamartBalance.status === 'fulfilled' ? datamartBalance.value : null,
+        },
+        xpressPortal: {
+          balance: xpressBalance.status === 'fulfilled' ? xpressBalance.value : null,
+          services: xpressServices.status === 'fulfilled' ? xpressServices.value : null,
         },
       },
     });

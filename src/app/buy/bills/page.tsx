@@ -18,6 +18,7 @@ export default function BuyBills() {
   const [account, setAccount] = useState('');
   const [amount, setAmount] = useState('');
   const [waecType, setWaecType] = useState('bece');
+  const [waecPrices, setWaecPrices] = useState<{ bece: number; wassce: number }>({ bece: 17.5, wassce: 17.5 });
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
@@ -94,6 +95,20 @@ export default function BuyBills() {
       }
     }
     loadUserData();
+
+    fetch('/api/bills')
+      .then((r) => r.json())
+      .then((d) => {
+        if (Array.isArray(d?.vouchers)) {
+          const bece = d.vouchers.find((v: any) => String(v.slug || '').includes('bece'));
+          const wassce = d.vouchers.find((v: any) => String(v.slug || '').includes('wassce'));
+          setWaecPrices({
+            bece: bece?.priceMinor ? Number(bece.priceMinor) / 100 : 17.5,
+            wassce: wassce?.priceMinor ? Number(wassce.priceMinor) / 100 : 17.5,
+          });
+        }
+      })
+      .catch(() => {});
   }, []);
 
   const providers = [
@@ -110,10 +125,12 @@ export default function BuyBills() {
     postpaid: { name: 'Postpaid Bills', icon: '📄', showAmount: true, showWaec: false },
   };
 
+  const getWaecAmount = () => (waecType === 'wassce' ? waecPrices.wassce : waecPrices.bece);
+
   const handlePay = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!account) return alert('Please enter account or meter number.');
-    const payAmount = providerId === 'waec' ? 15.00 : Number(amount);
+    const payAmount = providerId === 'waec' ? getWaecAmount() : Number(amount);
     if (!payAmount || payAmount < 1) return alert('Please enter a valid bill amount.');
 
     setLoading(true);
@@ -202,7 +219,7 @@ export default function BuyBills() {
   };
 
   const activeMeta = providerId ? providerMetaMap[providerId] : null;
-  const currentPayAmount = providerId === 'waec' ? 15.00 : Number(amount) || 0;
+  const currentPayAmount = providerId === 'waec' ? getWaecAmount() : Number(amount) || 0;
   const hasWalletFunds = walletBalance !== null && currentPayAmount > 0 && walletBalance >= currentPayAmount;
 
   return (
@@ -298,9 +315,8 @@ export default function BuyBills() {
                       value={waecType}
                       onChange={(e) => setWaecType(e.target.value)}
                     >
-                      <option value="bece">BECE Results Checker (₵15.00)</option>
-                      <option value="wassce">WASSCE Results Checker (₵15.00)</option>
-                      <option value="novdec">NOV/DEC Results Checker (₵15.00)</option>
+                      <option value="bece">BECE Results Checker (₵{waecPrices.bece.toFixed(2)})</option>
+                      <option value="wassce">WASSCE Results Checker (₵{waecPrices.wassce.toFixed(2)})</option>
                     </select>
                   </div>
                 )}

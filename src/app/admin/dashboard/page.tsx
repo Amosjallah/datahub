@@ -12,6 +12,8 @@ import {
 export default function AdminDashboard() {
   const [pendingApiCount, setPendingApiCount] = useState(0);
   const [pendingWithdrawalsCount, setPendingWithdrawalsCount] = useState(0);
+  const [xpBalance, setXpBalance] = useState<number | null>(null);
+  const [dmBalance, setDmBalance] = useState<number | null>(null);
 
   useEffect(() => {
     fetch('/api/admin/api-requests?status=pending')
@@ -31,14 +33,25 @@ export default function AdminDashboard() {
         }
       })
       .catch(() => {});
+
+    fetch('/api/xpressportal')
+      .then((res) => res.json())
+      .then((data) => {
+        if (data?.xpressPortal?.wallet) {
+          setXpBalance(Number(data.xpressPortal.wallet.balance ?? 0));
+        }
+        if (data?.datamartGH?.wallet) {
+          setDmBalance(Number(data.datamartGH.wallet.balance ?? 0));
+        }
+      })
+      .catch(() => {});
   }, []);
   const recentTransactions: Array<{ id: string; user: string; type: string; provider: string; amount: string; status: string; date: string; action: string }> = [];
 
   const providerHealth = [
-    { name: 'MTN (DatamartGH)', status: 'Operational', color: '#10B981', success: '100%', latency: '—' },
-    { name: 'Telecel (DatamartGH)', status: 'Operational', color: '#10B981', success: '100%', latency: '—' },
-    { name: 'AirtelTigo (DatamartGH)', status: 'Operational', color: '#10B981', success: '100%', latency: '—' },
-    { name: 'Paystack', status: 'Operational', color: '#10B981', success: '100%', latency: '—' },
+    { name: 'Data Bundles (DatamartGH)', status: dmBalance !== null ? `Balance: GH₵${dmBalance.toFixed(2)}` : 'Operational', color: '#10B981', success: '100%', latency: '—' },
+    { name: 'Airtime / Vouchers / AFA (XpressPortal)', status: xpBalance !== null ? `Balance: GH₵${xpBalance.toFixed(2)}` : 'Operational', color: '#10B981', success: '100%', latency: '—' },
+    { name: 'Paystack Checkout', status: 'Operational', color: '#10B981', success: '100%', latency: '—' },
   ];
 
   const supportTickets: Array<{ id: string; subject: string; priority: string; priorityColor: string; status: string; statusColor: string }> = [];
@@ -100,14 +113,22 @@ export default function AdminDashboard() {
           </div>
         )}
 
-        {/* Quick Separation Links: Reseller Agents vs API Key Users */}
-        <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '1.5rem' }}>
+        {/* Quick Separation Links & Live Provider Balances */}
+        <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', alignItems: 'center', marginBottom: '1.5rem' }}>
           <Link href="/admin/agents" className="btn btn-secondary" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.82rem', fontWeight: 700 }}>
             <UserCheck size={15} /> Reseller Agents Directory
           </Link>
           <Link href="/admin/api-users" className="btn btn-secondary" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.82rem', fontWeight: 700 }}>
             <Key size={15} /> API Key Users &amp; Approvals {pendingApiCount > 0 ? `(${pendingApiCount})` : ''}
           </Link>
+          <div style={{ marginLeft: 'auto', display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
+            <span className="badge badge-info" style={{ fontFamily: 'monospace', padding: '0.35rem 0.7rem' }}>
+              DatamartGH: {dmBalance !== null ? `GH₵${dmBalance.toFixed(2)}` : 'Checking...'}
+            </span>
+            <span className="badge badge-success" style={{ fontFamily: 'monospace', padding: '0.35rem 0.7rem' }}>
+              XpressPortal: {xpBalance !== null ? `GH₵${xpBalance.toFixed(2)}` : 'Checking...'}
+            </span>
+          </div>
         </div>
 
         {/* Top 4 Stats Cards */}
