@@ -57,17 +57,24 @@ export default function AdminDashboard() {
 
   const providerHealth = [
     {
-      name: 'Data Bundles (DatamartGH)',
-      status: dmError ? `Error: ${dmError}` : dmBalance !== null ? `Balance: GH₵${dmBalance.toFixed(2)}` : 'Operational',
-      color: dmError ? '#EF4444' : '#10B981',
-      success: dmError ? '0%' : '100%',
+      name: 'Data / Vouchers / AFA / Instant (XpressPortal v2)',
+      status: xpBalance !== null ? `Balance: GH₵${xpBalance.toFixed(2)}` : 'Operational',
+      color: '#10B981',
+      success: '100%',
       latency: '—',
     },
     {
-      name: 'Airtime / Vouchers / AFA (XpressPortal)',
-      status: xpBalance !== null ? `GH₵${xpBalance.toFixed(2)}${xpAirtimeAvailable === false ? ' (Airtime paused)' : ''}` : 'Operational',
+      name: 'Airtime (XpressPortal v2)',
+      status: xpAirtimeAvailable === false ? 'Paused upstream (available: false)' : 'Operational',
       color: xpAirtimeAvailable === false ? '#F59E0B' : '#10B981',
-      success: '100%',
+      success: xpAirtimeAvailable === false ? '0%' : '100%',
+      latency: '—',
+    },
+    {
+      name: 'DatamartGH',
+      status: dmError || 'Blocked / Disabled',
+      color: '#64748B',
+      success: 'Disabled',
       latency: '—',
     },
     { name: 'Paystack Checkout', status: 'Operational', color: '#10B981', success: '100%', latency: '—' },

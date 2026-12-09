@@ -27,6 +27,7 @@ const initialPackages: Package[] = dataServices.map((s) => ({
 export default function Buy() {
   const [activeService, setActiveService] = useState<'data' | 'airtime' | 'bulk'>('data');
   const [activeNetwork, setActiveNetwork] = useState<'YELLO' | 'TELECEL' | 'AT'>('YELLO');
+  const [packagesList, setPackagesList] = useState<Package[]>(initialPackages);
   const [selectedPackage, setSelectedPackage] = useState<Package | null>(null);
   const [agentRef, setAgentRef] = useState<string | null>(null);
   const [agentStoreName, setAgentStoreName] = useState<string | null>(null);
@@ -113,6 +114,23 @@ export default function Buy() {
       }
     }
 
+    fetch('/api/vtu/recharge')
+      .then((r) => r.json())
+      .then((d) => {
+        if (d?.success && Array.isArray(d.plans) && d.plans.length > 0) {
+          const mapped: Package[] = d.plans.map((p: any) => ({
+            id: String(p.id),
+            network: p.network === 'MTN' ? 'YELLO' : p.network === 'Telecel' ? 'TELECEL' : 'AT',
+            capacity: `${p.capacity || String(p.volume || '').replace(/\D/g, '')} GB`,
+            price: Number(p.retailPrice ?? p.price),
+            displayName: `${p.network === 'AirtelTigo' ? 'AT' : p.network} ${p.volume || `${p.capacity}GB`} (Non-Expiry)`,
+            inStock: p.inStock !== false,
+          }));
+          setPackagesList(mapped);
+        }
+      })
+      .catch(() => {});
+
     // 2. Check for Paystack callback return
     const payRef = params.get('reference') || params.get('trxref') || (isPaymentRef ? refParam : null);
 
@@ -145,6 +163,7 @@ export default function Buy() {
     broadcastInfo,
     buyFor = 'self',
     accountNum = undefined,
+    recipientCount = 1,
   }: {
     payAmount: number;
     deductFromPhone: string;
@@ -155,6 +174,7 @@ export default function Buy() {
     broadcastInfo?: { name: string; network: 'MTN' | 'Telecel' | 'AirtelTigo'; bundle: string; amountStr: string };
     buyFor?: 'self' | 'others';
     accountNum?: string;
+    recipientCount?: number;
   }) => {
     resetStatus();
     setLoading(true);
@@ -182,6 +202,7 @@ export default function Buy() {
           network: targetNet,
           planId: serviceType === 'data' ? (selectedPackage?.id || bulkPackage?.id) : undefined,
           capacity: serviceType === 'data' ? (selectedPackage?.capacity || bulkPackage?.capacity) : undefined,
+          recipientCount,
           referral_code: agentRef || undefined,
           callbackUrl: `${window.location.origin}/buy${serviceType === 'airtime' ? '?service=airtime' : ''}`,
         }),
@@ -315,6 +336,8 @@ export default function Buy() {
       deductFromPhone: payer,
       deliverToPhone: rawNumbers[0], // primary recipient, full list recorded in description
       buyFor: 'others',
+      networkLabel: net,
+      recipientCount: rawNumbers.length,
       description: `Bulk purchase of ${bulkPackage.capacity} for ${rawNumbers.length} recipients. Total GH₵ ${totalCost.toFixed(2)}. Deducted from ${payer}.`,
       broadcastInfo: {
         name: customerName || 'Corporate Client',
@@ -325,7 +348,7 @@ export default function Buy() {
     });
   };
 
-  const effectivePackages = initialPackages.map((p) => ({
+  const effectivePackages = packagesList.map((p) => ({
     ...p,
     price: agentCustomPrices[p.id] ?? p.price,
   }));

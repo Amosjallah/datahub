@@ -8,7 +8,7 @@ export default function AdminSettings() {
   const [maintenance, setMaintenance] = useState(false);
   const [autoRefund, setAutoRefund] = useState(true);
   const [defaultMargin, setDefaultMargin] = useState(10);
-  const [gateway, setGateway] = useState('datamartgh_xpressportal');
+  const [gateway, setGateway] = useState('xpressportal');
   const [providerInfo, setProviderInfo] = useState<{
     datamartBalance: number | null;
     datamartError: string | null;
@@ -103,9 +103,8 @@ export default function AdminSettings() {
                 onChange={(e) => setGateway(e.target.value)}
                 style={{ background: 'var(--color-bg-elevated)', border: '1px solid var(--color-border)' }}
               >
-                <option value="datamartgh_xpressportal">DatamartGH (Data Bundles) + XpressPortal v2 (Airtime, Vouchers, AFA, Instant Bundles &amp; Balance)</option>
-                <option value="datamartgh">DatamartGH VTU Only</option>
-                <option value="paystack">Paystack Payment Rails (Cards &amp; MoMo Collections)</option>
+                <option value="xpressportal">XpressPortal v2 (Active Primary — Data, Airtime, Vouchers, AFA &amp; Instant Bundles)</option>
+                <option value="datamartgh" disabled>DatamartGH VTU (Blocked / Disabled)</option>
               </select>
             </div>
 
@@ -119,17 +118,13 @@ export default function AdminSettings() {
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', fontSize: '0.82rem' }}>
                 <div style={{ padding: '0.65rem', borderRadius: '8px', background: 'var(--color-bg-base)' }}>
-                  <div style={{ color: 'var(--color-text-muted)', fontSize: '0.7rem' }}>DatamartGH (Data)</div>
-                  <div style={{ fontWeight: 800, fontFamily: 'monospace', marginTop: '0.2rem', color: providerInfo.datamartError ? '#EF4444' : 'var(--color-text-primary)' }}>
-                    {providerInfo.datamartError
-                      ? `Error: ${providerInfo.datamartError}`
-                      : providerInfo.datamartBalance !== null
-                        ? `GH₵${Number(providerInfo.datamartBalance).toFixed(2)}`
-                        : '—'}
+                  <div style={{ color: 'var(--color-text-muted)', fontSize: '0.7rem' }}>DatamartGH (Blocked)</div>
+                  <div style={{ fontWeight: 800, fontFamily: 'monospace', marginTop: '0.2rem', color: '#64748B' }}>
+                    {providerInfo.datamartError || 'Disabled'}
                   </div>
                 </div>
                 <div style={{ padding: '0.65rem', borderRadius: '8px', background: 'var(--color-bg-base)' }}>
-                  <div style={{ color: 'var(--color-text-muted)', fontSize: '0.7rem' }}>XpressPortal v2 (Non-Data)</div>
+                  <div style={{ color: 'var(--color-text-muted)', fontSize: '0.7rem' }}>XpressPortal v2 (Active Primary)</div>
                   <div style={{ fontWeight: 800, fontFamily: 'monospace', marginTop: '0.2rem', color: '#10B981' }}>
                     {providerInfo.xpressBalance !== null ? `GH₵${Number(providerInfo.xpressBalance).toFixed(2)}` : '—'}
                   </div>
@@ -137,7 +132,7 @@ export default function AdminSettings() {
               </div>
               {providerInfo.xpressServices.length > 0 && (
                 <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', marginTop: '0.75rem' }}>
-                  {providerInfo.xpressServices.filter(s => s.keyGranted && s.id !== 'orders').map((s) => (
+                  {providerInfo.xpressServices.map((s) => (
                     <span key={s.id} className={`badge ${s.available ? 'badge-success' : 'badge-warning'}`} style={{ fontSize: '0.68rem' }}>
                       {s.label}: {s.available ? 'Active' : 'Unavailable'}
                     </span>

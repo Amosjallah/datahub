@@ -1,4 +1,5 @@
 import { ProviderAdapterInterface, RechargeRequest, RechargeResponse } from './ProviderAdapterInterface';
+import { calculateTierPrices, dataServices } from '@/lib/servicesData';
 
 export interface XpressPortalWallet {
   balance: number;
@@ -18,6 +19,40 @@ export interface XpressPortalServiceInfo {
   productCount: number;
   place: string | null;
   catalog: string | null;
+}
+
+export interface XpressPortalCatalogPackage {
+  id: string;
+  sizeLabel: string;
+  volumeMb: number;
+  priceMinor: string;
+}
+
+export interface XpressPortalCatalogOffer {
+  id: string;
+  slug: string;
+  offerSlug: string;
+  name: string;
+  network: string;
+  kind: string;
+  description?: string;
+  packages: XpressPortalCatalogPackage[];
+}
+
+export interface XpressPortalPlan {
+  id: string | number;
+  name: string;
+  network: string;
+  volume: string;
+  capacity: string;
+  price: number;
+  supplierPrice: number;
+  retailPrice: number;
+  agentPrice: number;
+  apiPrice: number;
+  offerSlug?: string;
+  type: 'data';
+  inStock: boolean;
 }
 
 export interface XpressPortalVoucher {
@@ -43,15 +78,27 @@ export interface XpressPortalInstantBundle {
   validity: string | null;
 }
 
+const PREFERRED_OFFERS: Record<'MTN' | 'Telecel' | 'AirtelTigo', string[]> = {
+  MTN: ['mtn_express_data', 'mtn_new_numbers', 'mtn_master_beneficiary_portal', 'mtn_fastest'],
+  Telecel: ['telecel_group_share_portal'],
+  AirtelTigo: ['airteltigo_ishare_portal', 'airteltigo_bigtime_portal'],
+};
+
 /**
  * XpressPortal v2 API Adapter (https://api.xpresportal.app/v2)
- * Handles non-regular-data services: Airtime, Vouchers (WAEC), AFA Registration,
- * Instant Bundles, Service Discovery, and Upstream Balance checks.
- * Regular data bundles remain exclusively on DatamartGH.
+ * Handles ALL active upstream services:
+ * - Data bundles (`GET /catalog`, `POST /beneficiary-check`, `POST /orders`)
+ * - Airtime (`POST /airtime`)
+ * - Vouchers / WAEC (`GET /vouchers`, `POST /vouchers/purchase`)
+ * - AFA Registration (`POST /afa`)
+ * - Instant Bundles (`GET/POST /instant-bundles`)
+ * - Service Discovery & Upstream Balance Checks (`GET /services`, `GET /wallet`)
  */
 export class XpressPortalProviderAdapter implements ProviderAdapterInterface {
   private apiKey: string;
   private baseUrl: string;
+  private cachedOffers: XpressPortalCatalogOffer[] | null = null;
+  private lastOffersFetch = 0;
 
   constructor(apiKey?: string, baseUrl?: string) {
     this.apiKey = apiKey || process.env.XPRESSPORTAL_API_KEY || '';
@@ -82,12 +129,20 @@ export class XpressPortalProviderAdapter implements ProviderAdapterInterface {
     return cleaned;
   }
 
-  /** Map internal network label to XpressPortal network slug ('mtn' | 'at' | 'telecel') */
-  private mapNetwork(network: string): 'mtn' | 'at' | 'telecel' {
+  /** Map internal network label to XpressPortal slug ('mtn' | 'at' | 'telecel') */
+  private mapNetworkSlug(network: string): 'mtn' | 'at' | 'telecel' {
     const norm = (network || '').toLowerCase().trim();
     if (norm.includes('telecel') || norm.includes('voda')) return 'telecel';
     if (norm.includes('airtel') || norm.includes('tigo') || norm === 'at') return 'at';
     return 'mtn';
+  }
+
+  /** Map internal network label to display name ('MTN' | 'Telecel' | 'AirtelTigo') */
+  private normalizeNetworkName(network: string): 'MTN' | 'Telecel' | 'AirtelTigo' {
+    const slug = this.mapNetworkSlug(network);
+    if (slug === 'telecel') return 'Telecel';
+    if (slug === 'at') return 'AirtelTigo';
+    return 'MTN';
   }
 
   private async request<T = any>(path: string, body?: unknown): Promise<{ ok: boolean; status: number; json: any; errorMessage?: string }> {
@@ -137,7 +192,7 @@ export class XpressPortalProviderAdapter implements ProviderAdapterInterface {
     return { balance: 0, available: 0, held: 0, balanceMinor: '0', availableMinor: '0', heldMinor: '0', currency: 'GHS' };
   }
 
-  /** GET /services — Discover live permissions & active non-data services */
+  /** GET /services — Discover live permissions & service availability */
   async getServices(): Promise<{
     accountId: string | null;
     keyPermissions: Record<string, boolean>;
@@ -162,10 +217,381 @@ export class XpressPortalProviderAdapter implements ProviderAdapterInterface {
     return { accountId: null, keyPermissions: {}, services: [] };
   }
 
+  /** GET /catalog — Fetch data offers & packages (cached 60s) */
+  async getCatalogOffers(forceRefresh = false): Promise<XpressPortalCatalogOffer[]> {
+    if (!this.isConfigured()) return [];
+
+    const now = Date.now();
+    if (!forceRefresh && this.cachedOffers && this.cachedOffers.length > 0 && now - this.lastOffersFetch < 60000) {
+      return this.cachedOffers;
+    }
+
+    try {
+      const res = await this.request('/catalog');
+      const offers = res.ok && Array.isArray(res.json?.data?.offers) ? res.json.data.offers : [];
+      if (offers.length > 0) {
+        this.cachedOffers = offers;
+        this.lastOffersFetch = now;
+      }
+      return offers;
+    } catch (err: any) {
+      console.warn('[XpressPortal] getCatalogOffers warning:', err.message);
+      return this.cachedOffers || [];
+    }
+  }
+
+  /** Build unified data plans list with tier pricing from live XpressPortal catalog */
+  async getPlans(): Promise<XpressPortalPlan[]> {
+    const offers = await this.getCatalogOffers();
+    if (offers.length === 0) {
+      return dataServices.map((s) => ({
+        id: s.id,
+        name: `${s.volume} ${s.network}`,
+        network: s.network,
+        volume: s.volume || `${s.capacity}GB`,
+        capacity: s.capacity || String(s.volume || '').replace(/\D/g, ''),
+        price: s.supplier_price ?? s.retail_price,
+        supplierPrice: s.supplier_price ?? s.retail_price,
+        retailPrice: s.retail_price,
+        agentPrice: s.agent_price,
+        apiPrice: s.api_price,
+        type: 'data',
+        inStock: true,
+      }));
+    }
+
+    const seen = new Map<string, XpressPortalPlan>();
+
+    for (const net of ['MTN', 'Telecel', 'AirtelTigo'] as const) {
+      const preferred = PREFERRED_OFFERS[net];
+      const netOffers = offers
+        .filter((o) => o.kind === 'data' && this.normalizeNetworkName(o.network) === net)
+        .sort((a, b) => {
+          const ia = preferred.indexOf(a.offerSlug || a.slug);
+          const ib = preferred.indexOf(b.offerSlug || b.slug);
+          return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+        });
+
+      for (const offer of netOffers) {
+        for (const pkg of offer.packages || []) {
+          const gbMatch = pkg.sizeLabel.match(/(\d+(?:\.\d+)?)\s*GB/i);
+          if (!gbMatch) continue;
+          const cap = gbMatch[1];
+          const dedupeKey = `${net}_${cap}GB`;
+          if (seen.has(dedupeKey)) continue;
+
+          const supplier = Number(pkg.priceMinor || 0) / 100;
+          if (!supplier || supplier <= 0) continue;
+
+          const prefix = net === 'MTN' ? 'MTN' : net === 'Telecel' ? 'TEL' : 'AT';
+          const staticMatch = dataServices.find((s) => s.id === `${prefix}_${cap}GB`);
+          const tiers = staticMatch
+            ? {
+                supplier_price: supplier,
+                retail_price: staticMatch.retail_price,
+                agent_price: staticMatch.agent_price,
+                api_price: staticMatch.api_price,
+              }
+            : calculateTierPrices(supplier);
+
+          seen.set(dedupeKey, {
+            id: staticMatch?.id || `${prefix}_${cap}GB`,
+            name: `${cap}GB ${net}`,
+            network: net,
+            volume: `${cap}GB`,
+            capacity: cap,
+            price: tiers.supplier_price,
+            supplierPrice: tiers.supplier_price,
+            retailPrice: tiers.retail_price,
+            agentPrice: tiers.agent_price,
+            apiPrice: tiers.api_price,
+            offerSlug: offer.offerSlug || offer.slug,
+            type: 'data',
+            inStock: true,
+          });
+        }
+      }
+    }
+
+    return Array.from(seen.values()).sort((a, b) => {
+      if (a.network !== b.network) return a.network.localeCompare(b.network);
+      return Number(a.capacity) - Number(b.capacity);
+    });
+  }
+
+  /** Extract normalized GB label like "1GB" or "10GB" */
+  private extractSizeLabel(capacity?: string | number, planId?: string | number, amount?: number, network?: string): string | null {
+    if (capacity !== undefined && capacity !== null && String(capacity).trim()) {
+      const m = String(capacity).match(/(\d+(?:\.\d+)?)/);
+      if (m) return `${m[1]}GB`;
+    }
+    if (planId !== undefined && planId !== null && String(planId).trim()) {
+      const m = String(planId).match(/(\d+(?:\.\d+)?)\s*(?:GB)?/i);
+      if (m) return `${m[1]}GB`;
+    }
+    if (amount && network) {
+      const normNet = this.normalizeNetworkName(network);
+      const candidates = dataServices.filter((s) => s.network === normNet);
+      let best = candidates[0];
+      let bestDiff = Infinity;
+      for (const s of candidates) {
+        const diff = Math.min(
+          Math.abs(s.retail_price - amount),
+          Math.abs(s.agent_price - amount),
+          Math.abs(s.api_price - amount),
+          Math.abs((s.supplier_price ?? s.retail_price) - amount)
+        );
+        if (diff < bestDiff) {
+          bestDiff = diff;
+          best = s;
+        }
+      }
+      if (best?.capacity) return `${best.capacity}GB`;
+    }
+    return null;
+  }
+
+  /** POST /beneficiary-check — Verify recipient number eligibility for an offer */
+  async checkBeneficiary(phone: string, offerSlug: string): Promise<{ eligible: boolean; code?: string | null; reason?: string | null }> {
+    try {
+      const res = await this.request('/beneficiary-check', {
+        phones: [this.formatPhoneNumber(phone)],
+        offerSlug,
+      });
+      if (res.ok && Array.isArray(res.json?.data?.results) && res.json.data.results.length > 0) {
+        const r = res.json.data.results[0];
+        return {
+          eligible: Boolean(r.eligible),
+          code: r.code || null,
+          reason: r.reason || null,
+        };
+      }
+    } catch {}
+    return { eligible: true };
+  }
+
+  /**
+   * Resolve the best eligible catalog offer + exact package for a data purchase.
+   * Checks live /catalog, verifies exact sizeLabel exists, and runs /beneficiary-check.
+   */
+  async resolveDataOrderTarget(params: {
+    network: string;
+    recipient: string;
+    capacity?: string | number;
+    planId?: string | number;
+    amount?: number;
+  }): Promise<{
+    ok: boolean;
+    offerSlug?: string;
+    offerName?: string;
+    sizeLabel?: string;
+    wholesaleGHS?: number;
+    errorMessage?: string;
+  }> {
+    const normNet = this.normalizeNetworkName(params.network);
+    const sizeLabel = this.extractSizeLabel(params.capacity, params.planId, params.amount, normNet);
+    if (!sizeLabel) {
+      return { ok: false, errorMessage: `Unable to determine data bundle size for ${normNet}.` };
+    }
+
+    const offers = await this.getCatalogOffers();
+    const preferredOrder = PREFERRED_OFFERS[normNet];
+
+    const matchingOffers = offers
+      .filter((o) => o.kind === 'data' && this.normalizeNetworkName(o.network) === normNet)
+      .map((offer) => ({
+        offer,
+        pkg: (offer.packages || []).find((p) => p.sizeLabel.toUpperCase() === sizeLabel.toUpperCase()),
+      }))
+      .filter((entry) => Boolean(entry.pkg))
+      .sort((a, b) => {
+        const ia = preferredOrder.indexOf(a.offer.offerSlug || a.offer.slug);
+        const ib = preferredOrder.indexOf(b.offer.offerSlug || b.offer.slug);
+        return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+      });
+
+    if (matchingOffers.length === 0) {
+      return {
+        ok: false,
+        errorMessage: `${normNet} ${sizeLabel} is not available in XpressPortal catalog.`,
+      };
+    }
+
+    let lastReason = '';
+    for (const candidate of matchingOffers) {
+      const slug = candidate.offer.offerSlug || candidate.offer.slug;
+      const check = await this.checkBeneficiary(params.recipient, slug);
+      if (check.eligible) {
+        return {
+          ok: true,
+          offerSlug: slug,
+          offerName: candidate.offer.name,
+          sizeLabel: candidate.pkg!.sizeLabel,
+          wholesaleGHS: Number(candidate.pkg!.priceMinor || 0) / 100,
+        };
+      }
+      lastReason = check.reason || `${params.recipient} is not eligible on ${candidate.offer.name}`;
+    }
+
+    return {
+      ok: false,
+      errorMessage: lastReason || `Recipient ${params.recipient} is not eligible for ${normNet} ${sizeLabel} right now.`,
+    };
+  }
+
+  /**
+   * Pre-flight validation BEFORE taking customer money on Paystack:
+   * checks key config, service availability, catalog/eligibility, and XpressPortal wallet balance.
+   */
+  async preCheckOrder(params: {
+    serviceType: string;
+    network: string;
+    recipient: string;
+    amount: number;
+    capacity?: string | number;
+    planId?: string | number;
+    recipientCount?: number;
+  }): Promise<{ ok: boolean; message?: string }> {
+    if (!this.isConfigured()) {
+      return { ok: false, message: 'XpressPortal API key is not configured on the server.' };
+    }
+
+    const [svcData, wallet] = await Promise.all([this.getServices(), this.getWalletBalance()]);
+    if (!svcData.services || svcData.services.length === 0) {
+      return { ok: false, message: 'Unable to reach XpressPortal service status. Please try again shortly.' };
+    }
+
+    const norm = params.serviceType.toLowerCase();
+
+    if (norm === 'data') {
+      const ordersSvc = svcData.services.find((s) => s.id === 'orders');
+      if (!ordersSvc?.keyGranted || !ordersSvc?.available) {
+        return { ok: false, message: 'Data bundles are currently unavailable on XpressPortal. Your account was not charged.' };
+      }
+
+      const target = await this.resolveDataOrderTarget({
+        network: params.network,
+        recipient: params.recipient,
+        capacity: params.capacity,
+        planId: params.planId,
+        amount: params.amount,
+      });
+
+      if (!target.ok) {
+        return { ok: false, message: `${target.errorMessage} Your account was not charged.` };
+      }
+
+      const count = Math.max(1, params.recipientCount || 1);
+      const requiredWholesale = (target.wholesaleGHS || 0) * count;
+      if (wallet.available < requiredWholesale) {
+        return {
+          ok: false,
+          message: `Insufficient upstream XpressPortal balance (available: GH₵${wallet.available.toFixed(2)}, required: GH₵${requiredWholesale.toFixed(2)}). Your account was not charged.`,
+        };
+      }
+
+      return { ok: true };
+    }
+
+    if (norm === 'airtime') {
+      const airtimeSvc = svcData.services.find((s) => s.id === 'airtime');
+      if (!airtimeSvc?.keyGranted || !airtimeSvc?.available) {
+        return { ok: false, message: 'Airtime top-up is currently paused/unavailable on XpressPortal. Your account was not charged.' };
+      }
+      if (wallet.available < params.amount) {
+        return {
+          ok: false,
+          message: `Insufficient upstream XpressPortal balance (GH₵${wallet.available.toFixed(2)}) for this GH₵${params.amount.toFixed(2)} airtime order. Your account was not charged.`,
+        };
+      }
+      return { ok: true };
+    }
+
+    if (norm === 'voucher' || norm.startsWith('bill')) {
+      const voucherSvc = svcData.services.find((s) => s.id === 'vouchers');
+      if (!voucherSvc?.keyGranted || !voucherSvc?.available) {
+        return { ok: false, message: 'Voucher service is currently unavailable on XpressPortal.' };
+      }
+      if (wallet.available < params.amount) {
+        return {
+          ok: false,
+          message: `Insufficient upstream XpressPortal balance (GH₵${wallet.available.toFixed(2)}). Your account was not charged.`,
+        };
+      }
+      return { ok: true };
+    }
+
+    if (norm === 'instant_bundle') {
+      const ibSvc = svcData.services.find((s) => s.id === 'instant_bundles');
+      if (!ibSvc?.keyGranted || !ibSvc?.available) {
+        return { ok: false, message: 'Instant Bundles are currently unavailable on XpressPortal.' };
+      }
+      return { ok: true };
+    }
+
+    return { ok: false, message: `Unsupported service type: ${params.serviceType}` };
+  }
+
+  /** POST /orders — Place a data bundle order on XpressPortal v2 */
+  async placeDataOrder(params: {
+    network: string;
+    phone: string;
+    amount: number;
+    capacity?: string | number;
+    planId?: string | number;
+  }): Promise<RechargeResponse> {
+    const formattedPhone = this.formatPhoneNumber(params.phone);
+    const resolved = await this.resolveDataOrderTarget({
+      network: params.network,
+      recipient: formattedPhone,
+      capacity: params.capacity,
+      planId: params.planId,
+      amount: params.amount,
+    });
+
+    if (!resolved.ok || !resolved.offerSlug || !resolved.sizeLabel) {
+      return {
+        success: false,
+        errorMessage: resolved.errorMessage || 'Could not resolve matching data bundle on XpressPortal.',
+        status: 'failed',
+      };
+    }
+
+    try {
+      const res = await this.request('/orders', {
+        msisdn: formattedPhone,
+        data: resolved.sizeLabel,
+        offerSlug: resolved.offerSlug,
+      });
+
+      if (!res.ok) {
+        return {
+          success: false,
+          errorMessage: res.errorMessage || 'XpressPortal rejected the data order.',
+          status: 'failed',
+        };
+      }
+
+      const d = res.json?.data || {};
+      const st = String(d.status || 'pending').toLowerCase();
+      return {
+        success: true,
+        providerReference: d.publicId || '',
+        status: st === 'processed' || st === 'completed' || st === 'success' ? 'success' : 'processing',
+      };
+    } catch (err: any) {
+      return {
+        success: false,
+        errorMessage: err.message || 'Network error calling XpressPortal data orders API.',
+        status: 'failed',
+      };
+    }
+  }
+
   /** POST /airtime — Top up MTN, AirtelTigo, or Telecel airtime */
   async topUpAirtime(params: { network: string; phone: string; amount: number }): Promise<RechargeResponse> {
     const formattedPhone = this.formatPhoneNumber(params.phone);
-    const mappedNet = this.mapNetwork(params.network);
+    const mappedNet = this.mapNetworkSlug(params.network);
 
     try {
       const res = await this.request('/airtime', {
@@ -332,8 +758,18 @@ export class XpressPortalProviderAdapter implements ProviderAdapterInterface {
     }
   }
 
-  /** ProviderAdapterInterface.recharge — Supports airtime & instant bundles/vouchers (never regular data) */
+  /** ProviderAdapterInterface.recharge — Unified XpressPortal handler */
   async recharge(request: RechargeRequest): Promise<RechargeResponse> {
+    if (request.serviceType === 'data') {
+      return this.placeDataOrder({
+        network: request.network,
+        phone: request.recipient,
+        amount: request.amount,
+        capacity: request.capacity,
+        planId: request.planId,
+      });
+    }
+
     if (request.serviceType === 'airtime') {
       return this.topUpAirtime({
         network: request.network,
@@ -364,23 +800,25 @@ export class XpressPortalProviderAdapter implements ProviderAdapterInterface {
 
     return {
       success: false,
-      errorMessage: 'XpressPortal handles airtime, vouchers, AFA, and instant bundles only (regular data bundles use DatamartGH).',
+      errorMessage: `Unsupported service type on XpressPortal: ${request.serviceType}`,
       status: 'failed',
     };
   }
 
-  /** Query order status by publicId (AIR_* -> /airtime/:id, IB_* -> /instant-bundles/:id, AFA_* -> /afa/:id) */
+  /** Query order status by publicId (ORD_ -> /orders/:id, AIR_ -> /airtime/:id, IB_ -> /instant-bundles/:id, AFA_ -> /afa/:id) */
   async queryStatus(providerReference: string): Promise<RechargeResponse> {
     if (!this.isConfigured() || !providerReference) {
       return { success: false, providerReference, status: 'processing', errorMessage: 'Missing reference or API key' };
     }
 
     const ref = providerReference.trim();
-    const path = ref.startsWith('IB_')
-      ? `/instant-bundles/${encodeURIComponent(ref)}`
-      : ref.startsWith('AFA_')
-        ? `/afa/${encodeURIComponent(ref)}`
-        : `/airtime/${encodeURIComponent(ref)}`;
+    const path = ref.startsWith('ORD_')
+      ? `/orders/${encodeURIComponent(ref)}`
+      : ref.startsWith('IB_')
+        ? `/instant-bundles/${encodeURIComponent(ref)}`
+        : ref.startsWith('AFA_')
+          ? `/afa/${encodeURIComponent(ref)}`
+          : `/airtime/${encodeURIComponent(ref)}`;
 
     try {
       const res = await this.request(path);

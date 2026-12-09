@@ -57,6 +57,20 @@ export async function POST(request: Request) {
     const chargeAmount = catalogPrice > 0 ? catalogPrice : Number(amount || 17.5);
     const reference = `VCH_${Date.now()}_${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
 
+    // Pre-check XpressPortal vouchers availability & upstream balance BEFORE debiting wallet
+    const preCheck = await xpressPortal.preCheckOrder({
+      serviceType: 'voucher',
+      network: 'WAEC',
+      recipient: account || 'Customer',
+      amount: chargeAmount,
+    });
+    if (!preCheck.ok) {
+      return NextResponse.json(
+        { success: false, message: preCheck.message || 'Voucher service is currently unavailable on XpressPortal.' },
+        { status: 503 }
+      );
+    }
+
     const supabase = createAdminClient();
 
     const { error: debitErr } = await supabase.rpc('debit_wallet', {

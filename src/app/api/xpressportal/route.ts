@@ -1,19 +1,17 @@
 import { NextResponse } from 'next/server';
 import { XpressPortalProviderAdapter } from '@/services/providers/XpressPortalProviderAdapter';
-import { DatamartGHProviderAdapter } from '@/services/providers/DatamartGHProviderAdapter';
 
 const xpressPortal = new XpressPortalProviderAdapter();
-const datamart = new DatamartGHProviderAdapter();
 
-// GET: fetch live XpressPortal balance, enabled services, vouchers, instant bundles & DatamartGH balance
+// GET: fetch live XpressPortal balance, enabled services, data catalog, vouchers & instant bundles
 export async function GET() {
   try {
-    const [xpWalletRes, xpServicesRes, xpVouchersRes, xpInstantRes, dmWalletRes] = await Promise.allSettled([
+    const [xpWalletRes, xpServicesRes, xpVouchersRes, xpInstantRes, xpCatalogRes] = await Promise.allSettled([
       xpressPortal.getWalletBalance(),
       xpressPortal.getServices(),
       xpressPortal.getVouchers(),
       xpressPortal.getInstantBundles(),
-      datamart.getWalletBalance(),
+      xpressPortal.getCatalogOffers(),
     ]);
 
     return NextResponse.json({
@@ -23,12 +21,14 @@ export async function GET() {
         wallet: xpWalletRes.status === 'fulfilled' ? xpWalletRes.value : null,
         services: xpServicesRes.status === 'fulfilled' ? xpServicesRes.value : null,
         vouchers: xpVouchersRes.status === 'fulfilled' ? xpVouchersRes.value : [],
+        catalogOffersCount: xpCatalogRes.status === 'fulfilled' ? xpCatalogRes.value.length : 0,
         instantBundles: xpInstantRes.status === 'fulfilled'
           ? { available: xpInstantRes.value.available, count: xpInstantRes.value.packages.length }
           : { available: false, count: 0 },
       },
       datamartGH: {
-        wallet: dmWalletRes.status === 'fulfilled' ? dmWalletRes.value : null,
+        disabled: true,
+        wallet: { balance: 0, currency: 'GHS', healthy: false, error: 'Blocked / Disabled' },
       },
     });
   } catch (err: any) {
@@ -36,7 +36,7 @@ export async function GET() {
   }
 }
 
-// POST: invoke XpressPortal non-data services (AFA registration, Vouchers, Instant Bundles)
+// POST: invoke XpressPortal services (AFA registration, Vouchers, Instant Bundles)
 export async function POST(request: Request) {
   try {
     const body = await request.json();

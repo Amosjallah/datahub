@@ -1,12 +1,10 @@
 import { NextResponse } from 'next/server';
 import { VtuTransactionService } from '@/services/VtuTransactionService';
-import { DatamartGHProviderAdapter } from '@/services/providers/DatamartGHProviderAdapter';
 import { XpressPortalProviderAdapter } from '@/services/providers/XpressPortalProviderAdapter';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 
-const datamartProvider = new DatamartGHProviderAdapter();
 const xpressPortalProvider = new XpressPortalProviderAdapter();
-const vtuService = new VtuTransactionService(datamartProvider);
+const vtuService = new VtuTransactionService(xpressPortalProvider);
 
 export async function POST(request: Request) {
   try {
@@ -20,12 +18,7 @@ export async function POST(request: Request) {
       );
     }
 
-    if (String(serviceType).toLowerCase() !== 'data') {
-      return NextResponse.json(
-        { success: false, message: 'Only DatamartGH data bundles are currently active.' },
-        { status: 400 }
-      );
-    }
+    const normServiceType = String(serviceType).toLowerCase();
 
     // Resolve user & wallet if missing or demo
     if ((!userId || !walletId || userId.includes('DEMO')) && isSupabaseConfigured()) {
@@ -55,19 +48,31 @@ export async function POST(request: Request) {
       );
     }
 
-    const maskedPhone = recipient.length > 5
-      ? `${recipient.substring(0, 3)}****${recipient.substring(recipient.length - 3)}`
-      : '***';
-    console.log(`[VTU Recharge Route] Processing DatamartGH recharge for ${maskedPhone} network=${network} type=${serviceType} amount=${amount}`);
+    // Pre-check XpressPortal availability & beneficiary eligibility before debiting wallet
+    const preCheck = await xpressPortalProvider.preCheckOrder({
+      serviceType: normServiceType,
+      network,
+      recipient,
+      amount: Number(amount),
+      capacity,
+      planId,
+    });
+
+    if (!preCheck.ok) {
+      return NextResponse.json(
+        { success: false, message: preCheck.message || 'Upstream provider unavailable.' },
+        { status: 400 }
+      );
+    }
 
     const result = await vtuService.processTransaction({
       userId,
       walletId,
-      serviceId: serviceId || 'DATAMARTGH_VTU',
+      serviceId: serviceId || 'XPRESSPORTAL_VTU',
       amount: Number(amount),
       recipient,
       network,
-      serviceType,
+      serviceType: normServiceType as any,
       planId,
       capacity,
       reference,
@@ -78,10 +83,10 @@ export async function POST(request: Request) {
       return NextResponse.json({
         success: true,
         status: result.status || 'processing',
-        provider: 'DatamartGH',
+        provider: 'XpressPortal',
         message: isProcessing
-          ? `${network} ${serviceType.toUpperCase()} order for ${recipient} placed via DatamartGH and is being dispatched!`
-          : `${network} ${serviceType.toUpperCase()} recharge completed successfully!`,
+          ? `${network} ${normServiceType.toUpperCase()} order for ${recipient} placed via XpressPortal and is being dispatched!`
+          : `${network} ${normServiceType.toUpperCase()} recharge completed successfully via XpressPortal!`,
         transactionId: result.transactionId,
       });
     }
@@ -104,15 +109,14 @@ export async function POST(request: Request) {
 
 export async function GET() {
   try {
-    const [datamartPlans, datamartBalance, xpressBalance, xpressServices] = await Promise.allSettled([
-      datamartProvider.getPlans(),
-      datamartProvider.getWalletBalance(),
+    const [xpPlans, xpBalance, xpServices] = await Promise.allSettled([
+      xpressPortalProvider.getPlans(),
       xpressPortalProvider.getWalletBalance(),
       xpressPortalProvider.getServices(),
     ]);
 
-    const dmPlansList = datamartPlans.status === 'fulfilled' ? datamartPlans.value : [];
-    const activePlans = dmPlansList.map((p) => ({
+    const plansList = xpPlans.status === 'fulfilled' ? xpPlans.value : [];
+    const activePlans = plansList.map((p) => ({
       ...p,
       price: p.retailPrice, // Customer retail price (+20%)
     }));
@@ -121,13 +125,14 @@ export async function GET() {
       success: true,
       plans: activePlans,
       providers: {
-        datamartGH: {
-          plans: activePlans,
-          balance: datamartBalance.status === 'fulfilled' ? datamartBalance.value : null,
-        },
         xpressPortal: {
-          balance: xpressBalance.status === 'fulfilled' ? xpressBalance.value : null,
-          services: xpressServices.status === 'fulfilled' ? xpressServices.value : null,
+          plans: activePlans,
+          balance: xpBalance.status === 'fulfilled' ? xpBalance.value : null,
+          services: xpServices.status === 'fulfilled' ? xpServices.value : null,
+        },
+        datamartGH: {
+          disabled: true,
+          balance: { balance: 0, currency: 'GHS', healthy: false, error: 'DatamartGH is disabled/blocked.' },
         },
       },
     });

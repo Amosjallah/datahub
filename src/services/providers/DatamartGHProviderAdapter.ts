@@ -25,7 +25,8 @@ export class DatamartGHProviderAdapter implements ProviderAdapterInterface {
   private lastPlansFetch = 0;
 
   constructor(apiKey?: string, baseUrl?: string) {
-    this.apiKey = apiKey || process.env.DATAMARTGH_API_KEY || '';
+    const enabled = process.env.DATAMARTGH_ENABLED === 'true';
+    this.apiKey = enabled ? (apiKey || process.env.DATAMARTGH_API_KEY || '') : '';
     this.baseUrl = (baseUrl || process.env.DATAMARTGH_BASE_URL || 'https://api.datamartgh.shop/api/developer').replace(/\/+$/, '');
   }
 
@@ -37,8 +38,12 @@ export class DatamartGHProviderAdapter implements ProviderAdapterInterface {
     };
   }
 
+  private isDisabled(): boolean {
+    return process.env.DATAMARTGH_ENABLED !== 'true' || !this.apiKey;
+  }
+
   private isMockMode(): boolean {
-    return !this.apiKey || this.apiKey.includes('placeholder') || this.apiKey.startsWith('test_');
+    return false;
   }
 
   /**
@@ -239,6 +244,14 @@ export class DatamartGHProviderAdapter implements ProviderAdapterInterface {
    * Endpoint: POST /purchase
    */
   async recharge(request: RechargeRequest): Promise<RechargeResponse> {
+    if (this.isDisabled()) {
+      return {
+        success: false,
+        errorMessage: 'DatamartGH provider is currently disabled/blocked.',
+        status: 'failed',
+      };
+    }
+
     const formattedPhone = this.formatPhoneNumber(request.recipient);
     const maskedPhone = this.maskPhone(formattedPhone);
 
@@ -381,6 +394,10 @@ export class DatamartGHProviderAdapter implements ProviderAdapterInterface {
    * Endpoint: GET /balance
    */
   async getWalletBalance(): Promise<{ balance: number; currency: string; healthy: boolean; error?: string }> {
+    if (this.isDisabled()) {
+      return { balance: 0, currency: 'GHS', healthy: false, error: 'DatamartGH is disabled/blocked.' };
+    }
+
     if (this.isMockMode()) {
       return { balance: 0, currency: 'GHS', healthy: false, error: 'DatamartGH API key is not configured.' };
     }

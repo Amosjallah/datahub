@@ -31,6 +31,20 @@ export async function POST(request: Request) {
       );
     }
 
+    // Pre-check XpressPortal airtime availability & upstream balance BEFORE debiting wallet
+    const preCheck = await xpressPortal.preCheckOrder({
+      serviceType: 'airtime',
+      network,
+      recipient,
+      amount: numAmount,
+    });
+    if (!preCheck.ok) {
+      return NextResponse.json(
+        { success: false, message: preCheck.message || 'Airtime top-up is currently unavailable on XpressPortal.' },
+        { status: 503 }
+      );
+    }
+
     const supabase = createAdminClient();
     const reference = `AIR_${Date.now()}_${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
 
