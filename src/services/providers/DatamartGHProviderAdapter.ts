@@ -377,32 +377,37 @@ export class DatamartGHProviderAdapter implements ProviderAdapterInterface {
   }
 
   /**
-   * Query upstream DataMart wallet balance.
+   * Query upstream DataMart wallet balance & key health.
    * Endpoint: GET /balance
    */
-  async getWalletBalance(): Promise<{ balance: number; currency: string }> {
+  async getWalletBalance(): Promise<{ balance: number; currency: string; healthy: boolean; error?: string }> {
     if (this.isMockMode()) {
-      return { balance: 5000.00, currency: 'GHS' };
+      return { balance: 0, currency: 'GHS', healthy: false, error: 'DatamartGH API key is not configured.' };
     }
 
     try {
       const response = await fetch(`${this.baseUrl}/balance`, {
         method: 'GET',
         headers: this.headers,
+        cache: 'no-store',
       });
 
+      const data = await response.json().catch(() => null);
       if (response.ok) {
-        const data = await response.json();
         const balData = data?.data || data;
         return {
           balance: parseFloat(balData.balance ?? '0'),
           currency: balData.currency || 'GHS',
+          healthy: true,
         };
       }
+
+      const errMsg = data?.message || data?.error || `HTTP ${response.status}`;
+      console.error('[DatamartGH getWalletBalance error]:', response.status, errMsg);
+      return { balance: 0, currency: 'GHS', healthy: false, error: errMsg };
     } catch (err: any) {
       console.error('[DatamartGH getWalletBalance error]:', err.message);
+      return { balance: 0, currency: 'GHS', healthy: false, error: err.message };
     }
-
-    return { balance: 0, currency: 'GHS' };
   }
 }

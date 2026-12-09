@@ -126,13 +126,12 @@ export default function Buy() {
             setSuccess(true);
             setMessage(data.message || `Payment of GH₵${Number(data.amount).toFixed(2)} confirmed! Your order has been placed and is being dispatched.`);
           } else {
-            setMessage(data.message || 'Payment could not be verified.');
+            setPaymentError(data.message || 'Payment or delivery could not be completed.');
           }
         })
         .catch(() => {
           setLoading(false);
-          setSuccess(true);
-          setMessage(`Payment verified (Ref: ${payRef}). Your order is being dispatched!`);
+          setPaymentError(`Could not confirm order status for reference ${payRef}. Please check with support if debited.`);
         });
     }
   }, []);
@@ -416,6 +415,24 @@ export default function Buy() {
               );
             })}
           </div>
+
+          {/* Top-level error / refund alert (visible even when no modal is open) */}
+          {paymentError && !selectedPackage && (
+            <div style={{ maxWidth: '640px', margin: '0 auto 1.5rem', padding: '1rem 1.25rem', borderRadius: '14px', backgroundColor: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.45)', color: '#FCA5A5', fontSize: '0.88rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                <AlertTriangle size={18} style={{ flexShrink: 0, color: '#EF4444' }} />
+                <span>{paymentError}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPaymentError(null)}
+                style={{ background: 'none', border: 'none', color: '#FCA5A5', cursor: 'pointer', padding: '0.2rem' }}
+                aria-label="Dismiss error"
+              >
+                <X size={16} />
+              </button>
+            </div>
+          )}
 
           {/* Success screen shared by all forms */}
           {success ? (

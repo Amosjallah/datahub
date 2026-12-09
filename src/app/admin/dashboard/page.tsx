@@ -14,6 +14,8 @@ export default function AdminDashboard() {
   const [pendingWithdrawalsCount, setPendingWithdrawalsCount] = useState(0);
   const [xpBalance, setXpBalance] = useState<number | null>(null);
   const [dmBalance, setDmBalance] = useState<number | null>(null);
+  const [dmError, setDmError] = useState<string | null>(null);
+  const [xpAirtimeAvailable, setXpAirtimeAvailable] = useState<boolean | null>(null);
 
   useEffect(() => {
     fetch('/api/admin/api-requests?status=pending')
@@ -40,8 +42,13 @@ export default function AdminDashboard() {
         if (data?.xpressPortal?.wallet) {
           setXpBalance(Number(data.xpressPortal.wallet.balance ?? 0));
         }
+        const airtimeSvc = data?.xpressPortal?.services?.services?.find((s: any) => s.id === 'airtime');
+        if (airtimeSvc) setXpAirtimeAvailable(Boolean(airtimeSvc.available));
         if (data?.datamartGH?.wallet) {
           setDmBalance(Number(data.datamartGH.wallet.balance ?? 0));
+          if (data.datamartGH.wallet.healthy === false) {
+            setDmError(data.datamartGH.wallet.error || 'Inactive API key');
+          }
         }
       })
       .catch(() => {});
@@ -49,8 +56,20 @@ export default function AdminDashboard() {
   const recentTransactions: Array<{ id: string; user: string; type: string; provider: string; amount: string; status: string; date: string; action: string }> = [];
 
   const providerHealth = [
-    { name: 'Data Bundles (DatamartGH)', status: dmBalance !== null ? `Balance: GH₵${dmBalance.toFixed(2)}` : 'Operational', color: '#10B981', success: '100%', latency: '—' },
-    { name: 'Airtime / Vouchers / AFA (XpressPortal)', status: xpBalance !== null ? `Balance: GH₵${xpBalance.toFixed(2)}` : 'Operational', color: '#10B981', success: '100%', latency: '—' },
+    {
+      name: 'Data Bundles (DatamartGH)',
+      status: dmError ? `Error: ${dmError}` : dmBalance !== null ? `Balance: GH₵${dmBalance.toFixed(2)}` : 'Operational',
+      color: dmError ? '#EF4444' : '#10B981',
+      success: dmError ? '0%' : '100%',
+      latency: '—',
+    },
+    {
+      name: 'Airtime / Vouchers / AFA (XpressPortal)',
+      status: xpBalance !== null ? `GH₵${xpBalance.toFixed(2)}${xpAirtimeAvailable === false ? ' (Airtime paused)' : ''}` : 'Operational',
+      color: xpAirtimeAvailable === false ? '#F59E0B' : '#10B981',
+      success: '100%',
+      latency: '—',
+    },
     { name: 'Paystack Checkout', status: 'Operational', color: '#10B981', success: '100%', latency: '—' },
   ];
 
@@ -122,8 +141,8 @@ export default function AdminDashboard() {
             <Key size={15} /> API Key Users &amp; Approvals {pendingApiCount > 0 ? `(${pendingApiCount})` : ''}
           </Link>
           <div style={{ marginLeft: 'auto', display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
-            <span className="badge badge-info" style={{ fontFamily: 'monospace', padding: '0.35rem 0.7rem' }}>
-              DatamartGH: {dmBalance !== null ? `GH₵${dmBalance.toFixed(2)}` : 'Checking...'}
+            <span className={`badge ${dmError ? 'badge-danger' : 'badge-info'}`} style={{ fontFamily: 'monospace', padding: '0.35rem 0.7rem' }}>
+              DatamartGH: {dmError ? dmError : dmBalance !== null ? `GH₵${dmBalance.toFixed(2)}` : 'Checking...'}
             </span>
             <span className="badge badge-success" style={{ fontFamily: 'monospace', padding: '0.35rem 0.7rem' }}>
               XpressPortal: {xpBalance !== null ? `GH₵${xpBalance.toFixed(2)}` : 'Checking...'}

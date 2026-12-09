@@ -11,9 +11,10 @@ export default function AdminSettings() {
   const [gateway, setGateway] = useState('datamartgh_xpressportal');
   const [providerInfo, setProviderInfo] = useState<{
     datamartBalance: number | null;
+    datamartError: string | null;
     xpressBalance: number | null;
     xpressServices: Array<{ id: string; label: string; keyGranted: boolean; available: boolean }>;
-  }>({ datamartBalance: null, xpressBalance: null, xpressServices: [] });
+  }>({ datamartBalance: null, datamartError: null, xpressBalance: null, xpressServices: [] });
 
   const loadProviders = () => {
     fetch('/api/xpressportal')
@@ -21,6 +22,7 @@ export default function AdminSettings() {
       .then((d) => {
         setProviderInfo({
           datamartBalance: d?.datamartGH?.wallet?.balance ?? null,
+          datamartError: d?.datamartGH?.wallet?.healthy === false ? (d?.datamartGH?.wallet?.error || 'Inactive API key') : null,
           xpressBalance: d?.xpressPortal?.wallet?.balance ?? null,
           xpressServices: d?.xpressPortal?.services?.services || [],
         });
@@ -118,8 +120,12 @@ export default function AdminSettings() {
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', fontSize: '0.82rem' }}>
                 <div style={{ padding: '0.65rem', borderRadius: '8px', background: 'var(--color-bg-base)' }}>
                   <div style={{ color: 'var(--color-text-muted)', fontSize: '0.7rem' }}>DatamartGH (Data)</div>
-                  <div style={{ fontWeight: 800, fontFamily: 'monospace', marginTop: '0.2rem' }}>
-                    {providerInfo.datamartBalance !== null ? `GH₵${Number(providerInfo.datamartBalance).toFixed(2)}` : '—'}
+                  <div style={{ fontWeight: 800, fontFamily: 'monospace', marginTop: '0.2rem', color: providerInfo.datamartError ? '#EF4444' : 'var(--color-text-primary)' }}>
+                    {providerInfo.datamartError
+                      ? `Error: ${providerInfo.datamartError}`
+                      : providerInfo.datamartBalance !== null
+                        ? `GH₵${Number(providerInfo.datamartBalance).toFixed(2)}`
+                        : '—'}
                   </div>
                 </div>
                 <div style={{ padding: '0.65rem', borderRadius: '8px', background: 'var(--color-bg-base)' }}>
