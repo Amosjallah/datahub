@@ -99,16 +99,24 @@ export class XpressPortalProviderAdapter implements ProviderAdapterInterface {
   private baseUrl: string;
   private cachedOffers: XpressPortalCatalogOffer[] | null = null;
   private lastOffersFetch = 0;
+  private cachedServices: {
+    accountId: string | null;
+    keyPermissions: Record<string, boolean>;
+    services: XpressPortalServiceInfo[];
+  } | null = null;
+  private lastServicesFetch = 0;
+  private lastRequestError: string | null = null;
 
   constructor(apiKey?: string, baseUrl?: string) {
-    this.apiKey = apiKey || process.env.XPRESSPORTAL_API_KEY || '';
-    this.baseUrl = (baseUrl || process.env.XPRESSPORTAL_BASE_URL || 'https://api.xpresportal.app/v2').replace(/\/+$/, '');
+    this.apiKey = (apiKey || process.env.XPRESSPORTAL_API_KEY || '').trim();
+    this.baseUrl = (baseUrl || process.env.XPRESSPORTAL_BASE_URL || 'https://api.xpresportal.app/v2').trim().replace(/\/+$/, '');
   }
 
   private get headers(): Record<string, string> {
     return {
       'Content-Type': 'application/json',
       'Accept': 'application/json',
+      'User-Agent': 'FA-Digital-VTU/2.0',
       'x-api-key': this.apiKey,
     };
   }
@@ -150,26 +158,57 @@ export class XpressPortalProviderAdapter implements ProviderAdapterInterface {
       return { ok: false, status: 503, json: null, errorMessage: 'XpressPortal API key is not configured.' };
     }
 
-    const res = await fetch(`${this.baseUrl}${path}`, {
-      method: body !== undefined ? 'POST' : 'GET',
-      headers: this.headers,
-      body: body !== undefined ? JSON.stringify(body) : undefined,
-      cache: 'no-store',
-    });
+    const isReadOnly = body === undefined;
+    const maxAttempts = isReadOnly ? 2 : 1;
 
-    const json = await res.json().catch(() => null);
-    if (!res.ok || json?.success === false) {
-      const msg = json?.error?.message || json?.message || `XpressPortal API error (HTTP ${res.status})`;
-      return { ok: false, status: res.status, json, errorMessage: msg };
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = controller ? setTimeout(() => controller.abort(), 12000) : null;
+
+      try {
+        const res = await fetch(`${this.baseUrl}${path}`, {
+          method: isReadOnly ? 'GET' : 'POST',
+          headers: this.headers,
+          body: !isReadOnly ? JSON.stringify(body) : undefined,
+          cache: 'no-store',
+          signal: controller?.signal,
+        });
+        if (timer) clearTimeout(timer);
+
+        const json = await res.json().catch(() => null);
+        if (!res.ok || json?.success === false) {
+          const msg = json?.error?.message || json?.message || `XpressPortal API error (HTTP ${res.status})`;
+          this.lastRequestError = msg;
+
+          // Retry once on transient GET errors (429 / 5xx)
+          if (isReadOnly && attempt < maxAttempts && (res.status === 429 || res.status >= 500)) {
+            await new Promise((r) => setTimeout(r, 350));
+            continue;
+          }
+          return { ok: false, status: res.status, json, errorMessage: msg };
+        }
+
+        this.lastRequestError = null;
+        return { ok: true, status: res.status, json: json as T };
+      } catch (err: any) {
+        if (timer) clearTimeout(timer);
+        const errMsg = err?.name === 'AbortError' ? 'XpressPortal request timed out' : (err?.message || 'Network fetch failed');
+        this.lastRequestError = errMsg;
+        if (isReadOnly && attempt < maxAttempts) {
+          await new Promise((r) => setTimeout(r, 350));
+          continue;
+        }
+        return { ok: false, status: 503, json: null, errorMessage: errMsg };
+      }
     }
 
-    return { ok: true, status: res.status, json: json as T };
+    return { ok: false, status: 503, json: null, errorMessage: this.lastRequestError || 'Unable to reach XpressPortal' };
   }
 
   /** GET /wallet — Check upstream balance in GHS & pesewas */
-  async getWalletBalance(): Promise<XpressPortalWallet> {
+  async getWalletBalance(): Promise<XpressPortalWallet & { reachable?: boolean; errorMessage?: string }> {
     if (!this.isConfigured()) {
-      return { balance: 0, available: 0, held: 0, balanceMinor: '0', availableMinor: '0', heldMinor: '0', currency: 'GHS' };
+      return { balance: 0, available: 0, held: 0, balanceMinor: '0', availableMinor: '0', heldMinor: '0', currency: 'GHS', reachable: false, errorMessage: 'Missing XpressPortal API key' };
     }
 
     try {
@@ -184,37 +223,57 @@ export class XpressPortalProviderAdapter implements ProviderAdapterInterface {
           availableMinor: String(d.availableMinor || '0'),
           heldMinor: String(d.heldMinor || '0'),
           currency: d.currency || 'GHS',
+          reachable: true,
         };
       }
+      return { balance: 0, available: 0, held: 0, balanceMinor: '0', availableMinor: '0', heldMinor: '0', currency: 'GHS', reachable: false, errorMessage: res.errorMessage };
     } catch (err: any) {
       console.warn('[XpressPortal] getWalletBalance warning:', err.message);
+      return { balance: 0, available: 0, held: 0, balanceMinor: '0', availableMinor: '0', heldMinor: '0', currency: 'GHS', reachable: false, errorMessage: err.message };
     }
-    return { balance: 0, available: 0, held: 0, balanceMinor: '0', availableMinor: '0', heldMinor: '0', currency: 'GHS' };
   }
 
-  /** GET /services — Discover live permissions & service availability */
-  async getServices(): Promise<{
+  /** GET /services — Discover live permissions & service availability (cached 60s with fallback) */
+  async getServices(forceRefresh = false): Promise<{
     accountId: string | null;
     keyPermissions: Record<string, boolean>;
     services: XpressPortalServiceInfo[];
+    errorMessage?: string;
   }> {
     if (!this.isConfigured()) {
-      return { accountId: null, keyPermissions: {}, services: [] };
+      return { accountId: null, keyPermissions: {}, services: [], errorMessage: 'XpressPortal API key is not configured.' };
+    }
+
+    const now = Date.now();
+    if (!forceRefresh && this.cachedServices && this.cachedServices.services.length > 0 && now - this.lastServicesFetch < 60000) {
+      return this.cachedServices;
     }
 
     try {
       const res = await this.request('/services');
       if (res.ok && res.json?.data) {
-        return {
+        const parsed = {
           accountId: res.json.data.accountId || null,
           keyPermissions: res.json.data.keyPermissions || {},
           services: Array.isArray(res.json.data.services) ? res.json.data.services : [],
         };
+        if (parsed.services.length > 0) {
+          this.cachedServices = parsed;
+          this.lastServicesFetch = now;
+        }
+        return parsed;
       }
+      if (this.cachedServices && this.cachedServices.services.length > 0) {
+        return this.cachedServices;
+      }
+      return { accountId: null, keyPermissions: {}, services: [], errorMessage: res.errorMessage };
     } catch (err: any) {
       console.warn('[XpressPortal] getServices warning:', err.message);
+      if (this.cachedServices && this.cachedServices.services.length > 0) {
+        return this.cachedServices;
+      }
+      return { accountId: null, keyPermissions: {}, services: [], errorMessage: err.message };
     }
-    return { accountId: null, keyPermissions: {}, services: [] };
   }
 
   /** GET /catalog — Fetch data offers & packages (cached 60s) */
@@ -457,16 +516,28 @@ export class XpressPortalProviderAdapter implements ProviderAdapterInterface {
     }
 
     const [svcData, wallet] = await Promise.all([this.getServices(), this.getWalletBalance()]);
-    if (!svcData.services || svcData.services.length === 0) {
-      return { ok: false, message: 'Unable to reach XpressPortal service status. Please try again shortly.' };
+    const hasServiceList = Array.isArray(svcData.services) && svcData.services.length > 0;
+    const walletReachable = Boolean(wallet.reachable);
+
+    // Only abort on upstream unreachability if BOTH /services and /wallet could not reach XpressPortal
+    if (!hasServiceList && !walletReachable) {
+      const detail = svcData.errorMessage || wallet.errorMessage || this.lastRequestError;
+      return {
+        ok: false,
+        message: detail
+          ? `Unable to reach XpressPortal (${detail}). Please try again shortly.`
+          : 'Unable to reach XpressPortal service status. Please try again shortly.',
+      };
     }
 
     const norm = params.serviceType.toLowerCase();
 
     if (norm === 'data') {
-      const ordersSvc = svcData.services.find((s) => s.id === 'orders');
-      if (!ordersSvc?.keyGranted || !ordersSvc?.available) {
-        return { ok: false, message: 'Data bundles are currently unavailable on XpressPortal. Your account was not charged.' };
+      if (hasServiceList) {
+        const ordersSvc = svcData.services.find((s) => s.id === 'orders');
+        if (!ordersSvc?.keyGranted || !ordersSvc?.available) {
+          return { ok: false, message: 'Data bundles are currently unavailable on XpressPortal. Your account was not charged.' };
+        }
       }
 
       const target = await this.resolveDataOrderTarget({
@@ -483,7 +554,7 @@ export class XpressPortalProviderAdapter implements ProviderAdapterInterface {
 
       const count = Math.max(1, params.recipientCount || 1);
       const requiredWholesale = (target.wholesaleGHS || 0) * count;
-      if (wallet.available < requiredWholesale) {
+      if (walletReachable && wallet.available < requiredWholesale) {
         return {
           ok: false,
           message: `Insufficient upstream XpressPortal balance (available: GH₵${wallet.available.toFixed(2)}, required: GH₵${requiredWholesale.toFixed(2)}). Your account was not charged.`,
@@ -494,12 +565,14 @@ export class XpressPortalProviderAdapter implements ProviderAdapterInterface {
     }
 
     if (norm === 'airtime') {
-      const airtimeSvc = svcData.services.find((s) => s.id === 'airtime');
-      // Note: XpressPortal GET /v2/services reports productCount=0 & available=false for free-form airtime
-      // even when keyGranted & keyPermissions.airtime are true and POST /v2/airtime is active.
-      const hasPermission = Boolean(airtimeSvc?.keyGranted || svcData.keyPermissions?.airtime);
-      if (!hasPermission) {
-        return { ok: false, message: 'Airtime top-up permission is not enabled for this XpressPortal API key. Your account was not charged.' };
+      if (hasServiceList) {
+        const airtimeSvc = svcData.services.find((s) => s.id === 'airtime');
+        // Note: XpressPortal GET /v2/services reports productCount=0 & available=false for free-form airtime
+        // even when keyGranted & keyPermissions.airtime are true and POST /v2/airtime is active.
+        const hasPermission = Boolean(airtimeSvc?.keyGranted || svcData.keyPermissions?.airtime);
+        if (!hasPermission) {
+          return { ok: false, message: 'Airtime top-up permission is not enabled for this XpressPortal API key. Your account was not charged.' };
+        }
       }
 
       const formattedPhone = this.formatPhoneNumber(params.recipient || '');
@@ -511,7 +584,7 @@ export class XpressPortalProviderAdapter implements ProviderAdapterInterface {
         return { ok: false, message: 'Airtime amount must be between GH₵1.00 and GH₵5,000.00. Your account was not charged.' };
       }
 
-      if (wallet.available < params.amount) {
+      if (walletReachable && wallet.available < params.amount) {
         return {
           ok: false,
           message: `Insufficient upstream XpressPortal balance (GH₵${wallet.available.toFixed(2)}) for this GH₵${params.amount.toFixed(2)} airtime order. Your account was not charged.`,
@@ -521,11 +594,13 @@ export class XpressPortalProviderAdapter implements ProviderAdapterInterface {
     }
 
     if (norm === 'voucher' || norm.startsWith('bill')) {
-      const voucherSvc = svcData.services.find((s) => s.id === 'vouchers');
-      if (!voucherSvc?.keyGranted || !voucherSvc?.available) {
-        return { ok: false, message: 'Voucher service is currently unavailable on XpressPortal.' };
+      if (hasServiceList) {
+        const voucherSvc = svcData.services.find((s) => s.id === 'vouchers');
+        if (!voucherSvc?.keyGranted || !voucherSvc?.available) {
+          return { ok: false, message: 'Voucher service is currently unavailable on XpressPortal.' };
+        }
       }
-      if (wallet.available < params.amount) {
+      if (walletReachable && wallet.available < params.amount) {
         return {
           ok: false,
           message: `Insufficient upstream XpressPortal balance (GH₵${wallet.available.toFixed(2)}). Your account was not charged.`,
@@ -535,9 +610,11 @@ export class XpressPortalProviderAdapter implements ProviderAdapterInterface {
     }
 
     if (norm === 'instant_bundle') {
-      const ibSvc = svcData.services.find((s) => s.id === 'instant_bundles');
-      if (!ibSvc?.keyGranted || !ibSvc?.available) {
-        return { ok: false, message: 'Instant Bundles are currently unavailable on XpressPortal.' };
+      if (hasServiceList) {
+        const ibSvc = svcData.services.find((s) => s.id === 'instant_bundles');
+        if (!ibSvc?.keyGranted || !ibSvc?.available) {
+          return { ok: false, message: 'Instant Bundles are currently unavailable on XpressPortal.' };
+        }
       }
       return { ok: true };
     }
