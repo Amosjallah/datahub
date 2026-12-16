@@ -495,9 +495,22 @@ export class XpressPortalProviderAdapter implements ProviderAdapterInterface {
 
     if (norm === 'airtime') {
       const airtimeSvc = svcData.services.find((s) => s.id === 'airtime');
-      if (!airtimeSvc?.keyGranted || !airtimeSvc?.available) {
-        return { ok: false, message: 'Airtime top-up is currently paused/unavailable on XpressPortal. Your account was not charged.' };
+      // Note: XpressPortal GET /v2/services reports productCount=0 & available=false for free-form airtime
+      // even when keyGranted & keyPermissions.airtime are true and POST /v2/airtime is active.
+      const hasPermission = Boolean(airtimeSvc?.keyGranted || svcData.keyPermissions?.airtime);
+      if (!hasPermission) {
+        return { ok: false, message: 'Airtime top-up permission is not enabled for this XpressPortal API key. Your account was not charged.' };
       }
+
+      const formattedPhone = this.formatPhoneNumber(params.recipient || '');
+      if (!/^0\d{9}$/.test(formattedPhone)) {
+        return { ok: false, message: 'Enter a valid 10-digit Ghana phone number for airtime (e.g. 0241234567). Your account was not charged.' };
+      }
+
+      if (!params.amount || isNaN(params.amount) || params.amount < 1 || params.amount > 5000) {
+        return { ok: false, message: 'Airtime amount must be between GH₵1.00 and GH₵5,000.00. Your account was not charged.' };
+      }
+
       if (wallet.available < params.amount) {
         return {
           ok: false,

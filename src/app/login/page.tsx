@@ -54,12 +54,23 @@ export default function Login() {
               if (profile?.role) role = profile.role.toLowerCase();
             }
 
-            const isAuthorized = role === 'admin' || role === 'super_admin' || role === 'agent' ||
-                                 emailLower.includes('admin') || emailLower.includes('agent');
+            const isAdmin =
+              role === 'admin' ||
+              role === 'super_admin' ||
+              emailLower.includes('admin') ||
+              emailLower.startsWith('superadmin');
+            const isAgent = role === 'agent' || (!isAdmin && emailLower.includes('agent'));
 
-            if (!isAuthorized) {
+            if (isAdmin) {
               await supabase.auth.signOut();
-              setErrorMsg('Access restricted: Sign-in is strictly for Admins and Agents. Customers do not need to log in to purchase data.');
+              setErrorMsg('Admin accounts cannot sign in from the Agent Portal. Please use the dedicated Admin login page (/admin/login).');
+              setLoading(false);
+              return;
+            }
+
+            if (!isAgent) {
+              await supabase.auth.signOut();
+              setErrorMsg('Access restricted: This portal is strictly for Agents. Customers do not need to log in to purchase data.');
               setLoading(false);
               return;
             }
@@ -68,19 +79,15 @@ export default function Login() {
             fetch('/api/auth/login', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ email: trimmedEmail, password }),
+              body: JSON.stringify({ email: trimmedEmail, password, portal: 'agent' }),
             }).catch(() => null);
 
-            if (role === 'admin' || role === 'super_admin' || emailLower.includes('admin')) {
-              router.push('/admin/dashboard');
-            } else {
-              router.push('/agent/dashboard');
-            }
+            router.push('/agent/dashboard');
             return;
           } else if (error) {
             const msg = error.message || '';
             if (/invalid login credentials|invalid_credentials/i.test(msg)) {
-              setErrorMsg('Email or password is incorrect. Please verify your agent or admin credentials.');
+              setErrorMsg('Email or password is incorrect. Please verify your agent credentials.');
               setLoading(false);
               return;
             }
@@ -95,7 +102,7 @@ export default function Login() {
         const response = await fetch('/api/auth/login', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: trimmedEmail, password }),
+          body: JSON.stringify({ email: trimmedEmail, password, portal: 'agent' }),
         });
         const result = await response.json().catch(() => null);
 
@@ -109,7 +116,7 @@ export default function Login() {
           } else {
             setErrorMsg(
               /invalid login credentials/i.test(message)
-                ? 'Email or password is incorrect. Please verify your agent or admin credentials.'
+                ? 'Email or password is incorrect. Please verify your agent credentials.'
                 : message || 'Unable to sign in right now. Please try again.'
             );
             setShowDemoLogin(Boolean(result?.demo));
@@ -125,10 +132,12 @@ export default function Login() {
         const emailLower = trimmedEmail.toLowerCase();
         const role = (result.user?.role || '').toLowerCase();
         if (role === 'admin' || role === 'super_admin' || emailLower.includes('admin') || emailLower.startsWith('superadmin')) {
-          router.push('/admin/dashboard');
-        } else {
-          router.push('/agent/dashboard');
+          if (supabase) await supabase.auth.signOut().catch(() => null);
+          setErrorMsg('Admin accounts cannot sign in from the Agent Portal. Please use the dedicated Admin login page (/admin/login).');
+          setLoading(false);
+          return;
         }
+        router.push('/agent/dashboard');
       }
     } catch (err: any) {
       const isNetwork = /fetch|network|timeout|connect/i.test(err?.message || '');
@@ -145,15 +154,15 @@ export default function Login() {
 
   const handleDemoLogin = () => {
     const emailLower = email.toLowerCase().trim();
-    if (!emailLower.includes('admin') && !emailLower.includes('agent')) {
-      setErrorMsg('Access restricted: Sign-in is strictly for Admins and Agents. Customers can purchase data directly without an account.');
+    if (emailLower.includes('admin') || emailLower.startsWith('superadmin')) {
+      setErrorMsg('Admin accounts cannot sign in from the Agent Portal. Please use /admin/login.');
       return;
     }
-    if (emailLower.includes('admin')) {
-      router.push('/admin/dashboard');
-    } else {
-      router.push('/agent/dashboard');
+    if (!emailLower.includes('agent')) {
+      setErrorMsg('Access restricted: This portal is strictly for Agents. Customers can purchase data directly without an account.');
+      return;
     }
+    router.push('/agent/dashboard');
   };
 
   return (
@@ -194,14 +203,14 @@ export default function Login() {
             marginBottom: '1rem',
             border: '1px solid rgba(250, 204, 21, 0.25)'
           }}>
-            <ShieldCheck size={14} /> Agent & Admin Workspace
+            <ShieldCheck size={14} /> Agent Workspace
           </div>
 
           <h1 style={{ fontSize: 'clamp(1.75rem, 4vw, 2.5rem)', fontWeight: 900, lineHeight: '1.2', marginBottom: '0.85rem', color: '#FFFFFF', letterSpacing: '-0.02em' }}>
             Ghana&apos;s #1 Automated VTU Gateway
           </h1>
           <p style={{ color: '#9CA3AF', fontSize: '0.98rem', lineHeight: '1.6', marginBottom: '1.5rem' }}>
-            Authorized portal for reseller agents and platform administrators to manage sales, wholesale bundles, wallet funding, and transaction rails.
+            Authorized workspace for registered reseller agents to manage storefront sales, custom bundle prices, wallet balances, and customer withdrawals.
           </p>
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem', textAlign: 'left' }}>
@@ -265,9 +274,9 @@ export default function Login() {
           </div>
 
           <div style={{ marginBottom: '2rem' }}>
-            <h2 style={{ fontSize: '1.8rem', fontWeight: 800, color: '#FFFFFF', marginBottom: '0.5rem' }}>Agent & Admin Portal</h2>
+            <h2 style={{ fontSize: '1.8rem', fontWeight: 800, color: '#FFFFFF', marginBottom: '0.5rem' }}>Agent Portal</h2>
             <p style={{ color: '#9CA3AF', fontSize: '0.9rem' }}>
-              Sign in with your authorized agent or administrator credentials. Want to become an agent? <Link href="/become-agent" style={{ color: '#FACC15', fontWeight: 600 }}>Apply here</Link>
+              Sign in with your registered agent credentials. Want to become an agent? <Link href="/become-agent" style={{ color: '#FACC15', fontWeight: 600 }}>Apply here</Link>
             </p>
           </div>
 
@@ -300,13 +309,13 @@ export default function Login() {
           <form onSubmit={handleLogin} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
             
             <div className="form-group" style={{ marginBottom: 0 }}>
-              <label className="form-label" style={{ color: '#E5E7EB' }}>Agent / Admin Email</label>
+              <label className="form-label" style={{ color: '#E5E7EB' }}>Agent Email</label>
               <div style={{ position: 'relative' }}>
                 <Mail size={18} style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#6B7280' }} />
                 <input
                   type="email"
                   required
-                  placeholder="e.g. agent@fadigital.com or admin@domain.com"
+                  placeholder="e.g. agent@fadigital.com"
                   className="form-input"
                   style={{ paddingLeft: '2.75rem', backgroundColor: '#0F172A', borderColor: 'rgba(255,255,255,0.08)' }}
                   value={email}

@@ -93,13 +93,17 @@ async function executeFulfillment(
   const capacity = metadata.capacity || null;
 
   // 2. Idempotency Check in Supabase transaction_records
+  // Note: provider_reference is stored as `<reference>` while in-flight and
+  // `<reference> | <upstreamRef>` once dispatched, so match both exact and prefixed forms.
   if (isSupabaseConfigured()) {
     try {
       const supabase = createAdminClient();
       const { data: existingTx } = await supabase
         .from('transaction_records')
         .select('id, status, provider_reference, amount, recipient, service_id')
-        .eq('provider_reference', reference)
+        .or(`provider_reference.eq.${reference},provider_reference.like.${reference} | %`)
+        .order('created_at', { ascending: true })
+        .limit(1)
         .maybeSingle();
 
       if (existingTx) {
@@ -112,7 +116,7 @@ async function executeFulfillment(
             status: existingTx.status === 'success' ? 'delivered' : 'processing',
             message: existingTx.status === 'success'
               ? `Order ${reference} previously fulfilled and confirmed.`
-              : `Order ${reference} is currently being processed on the network.`,
+              : `Order ${reference} was submitted and is being delivered on the network.`,
             amount: Number(existingTx.amount || amountInGHS),
             reference,
             providerReference: existingTx.provider_reference || reference,
@@ -190,6 +194,7 @@ async function executeFulfillment(
   }
 
   // Atomic database claim: claim order with status 'processing'
+  let claimedRecordId: string | null = null;
   if (isSupabaseConfigured()) {
     try {
       const supabase = createAdminClient();
@@ -206,26 +211,50 @@ async function executeFulfillment(
         .select('id, status')
         .maybeSingle();
 
+      if (inserted?.id) {
+        claimedRecordId = inserted.id;
+      }
+
       if (insertError) {
         // Concurrency race: another worker already claimed this reference
         console.warn(`[Paystack Fulfillment] Concurrency race caught for ${reference}: ${insertError.message}`);
         const { data: existingTx } = await supabase
           .from('transaction_records')
           .select('id, status, provider_reference, amount, recipient')
-          .eq('provider_reference', reference)
+          .or(`provider_reference.eq.${reference},provider_reference.like.${reference} | %`)
+          .order('created_at', { ascending: true })
+          .limit(1)
           .maybeSingle();
 
-        if (existingTx && (existingTx.status === 'success' || existingTx.status === 'processing' || existingTx.status === 'reversed')) {
+        if (existingTx) {
           return {
-            success: existingTx.status !== 'reversed',
-            orderDispatched: existingTx.status !== 'reversed',
-            status: existingTx.status === 'success' ? 'delivered' : (existingTx.status === 'reversed' ? 'reversed' : 'processing'),
-            message: `Order ${reference} is already recorded as ${existingTx.status}.`,
+            success: existingTx.status !== 'reversed' && existingTx.status !== 'failed',
+            orderDispatched: existingTx.status === 'success' || existingTx.status === 'processing',
+            status: existingTx.status === 'success' ? 'delivered' : (existingTx.status === 'reversed' ? 'reversed' : (existingTx.status === 'failed' ? 'failed' : 'processing')),
+            isRefunded: existingTx.status === 'reversed',
+            message: existingTx.status === 'reversed'
+              ? `Delivery failed for order ${reference}. A full refund of GH₵${Number(existingTx.amount || amountInGHS).toFixed(2)} was already processed.`
+              : `Order ${reference} is already recorded as ${existingTx.status}.`,
             amount: Number(existingTx.amount || amountInGHS),
             reference,
             providerReference: existingTx.provider_reference || reference,
             payerPhone,
             recipientPhone: existingTx.recipient || recipientPhone,
+          };
+        }
+
+        // If unique constraint fired before read visibility, do NOT double-dispatch or refund
+        if (insertError.code === '23505' || /duplicate|unique/i.test(insertError.message || '')) {
+          return {
+            success: true,
+            orderDispatched: true,
+            status: 'processing',
+            message: `Order ${reference} is already being processed by another request.`,
+            amount: amountInGHS,
+            reference,
+            providerReference: reference,
+            payerPhone,
+            recipientPhone: targetRecipient,
           };
         }
       }
@@ -250,18 +279,27 @@ async function executeFulfillment(
   // 6. Handle Dispatch Success
   if (dispatchResult.success) {
     const finalStatus = dispatchResult.status === 'success' ? 'success' : 'processing';
+    // Preserve Paystack reference at the start so subsequent verify/webhook calls always match this order
+    const storedProviderRef =
+      finalProviderRef && finalProviderRef !== reference
+        ? `${reference} | ${finalProviderRef}`
+        : reference;
 
     if (isSupabaseConfigured()) {
       try {
         const supabase = createAdminClient();
-        await supabase
+        const updateQuery = supabase
           .from('transaction_records')
           .update({
             status: finalStatus,
-            provider_reference: finalProviderRef,
+            provider_reference: storedProviderRef,
             updated_at: new Date().toISOString(),
-          })
-          .eq('provider_reference', reference);
+          });
+        if (claimedRecordId) {
+          await updateQuery.eq('id', claimedRecordId);
+        } else {
+          await updateQuery.eq('provider_reference', reference);
+        }
       } catch (updateErr: any) {
         console.warn('[Paystack Fulfillment] Record status update warning:', updateErr.message);
       }
@@ -324,7 +362,40 @@ async function executeFulfillment(
     };
   }
 
-  // 7. Handle Dispatch Failure: Execute Safe Verified Refund via Paystack API
+  // 7. Handle Dispatch Failure: Final guard against refunding an already-dispatched order
+  if (isSupabaseConfigured()) {
+    try {
+      const supabase = createAdminClient();
+      const { data: priorDispatched } = await supabase
+        .from('transaction_records')
+        .select('id, status, provider_reference, amount, recipient')
+        .or(`provider_reference.eq.${reference},provider_reference.like.${reference} | %`)
+        .in('status', ['success', 'processing'])
+        .limit(5);
+
+      const alreadyDelivered = (priorDispatched || []).find(
+        (r) => r.id !== claimedRecordId || r.status === 'success' || /\| (ORD_|AIR_|IB_|AFA_)/i.test(r.provider_reference || '')
+      );
+      if (alreadyDelivered) {
+        console.warn(`[Paystack Fulfillment] Aborting refund for ${reference}: already dispatched in record ${alreadyDelivered.id}`);
+        if (claimedRecordId && claimedRecordId !== alreadyDelivered.id) {
+          await supabase.from('transaction_records').delete().eq('id', claimedRecordId);
+        }
+        return {
+          success: true,
+          orderDispatched: true,
+          status: alreadyDelivered.status === 'success' ? 'delivered' : 'processing',
+          message: `Order ${reference} was already submitted to XpressPortal for delivery.`,
+          amount: Number(alreadyDelivered.amount || amountInGHS),
+          reference,
+          providerReference: alreadyDelivered.provider_reference || reference,
+          payerPhone,
+          recipientPhone: alreadyDelivered.recipient || targetRecipient,
+        };
+      }
+    } catch (_) {}
+  }
+
   console.warn(`[Paystack Fulfillment] Dispatch failed for ${reference}. Initiating automatic Paystack refund...`);
 
   let refundExecuted = false;
@@ -350,18 +421,22 @@ async function executeFulfillment(
     console.error(`[Paystack Fulfillment] Refund exception for ${reference}:`, refundErr);
   }
 
-  // Update audit trail in Supabase
+  // Update audit trail in Supabase keeping the Paystack reference prefix intact
   if (isSupabaseConfigured()) {
     try {
       const supabase = createAdminClient();
-      await supabase
+      const failureQuery = supabase
         .from('transaction_records')
         .update({
           status: refundExecuted ? 'reversed' : 'failed',
-          provider_reference: `${finalProviderRef} | ${refundNote}`,
+          provider_reference: `${reference} | ${refundNote}`,
           updated_at: new Date().toISOString(),
-        })
-        .eq('provider_reference', reference);
+        });
+      if (claimedRecordId) {
+        await failureQuery.eq('id', claimedRecordId);
+      } else {
+        await failureQuery.eq('provider_reference', reference);
+      }
     } catch (saveErr: any) {
       console.warn('[Paystack Fulfillment] Audit save error:', saveErr.message);
     }

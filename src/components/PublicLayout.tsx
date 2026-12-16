@@ -67,7 +67,7 @@ export default function PublicLayout({ children }: PublicLayoutProps) {
               ⚡ Buy Data & Airtime
             </Link>
             <Link href="/login" className="btn btn-secondary btn-sm" style={{ padding: '0.6rem 1.15rem', borderRadius: '10px', fontWeight: 600, transition: 'all 0.2s', border: '1px solid rgba(255, 255, 255, 0.15)' }}>
-              Agent / Admin Portal
+              Agent Portal
             </Link>
           </div>
           
@@ -136,7 +136,7 @@ export default function PublicLayout({ children }: PublicLayoutProps) {
             ⚡ Buy Data & Airtime (Instant Checkout)
           </Link>
           <Link href="/login" onClick={() => setMenuOpen(false)} className="btn btn-secondary btn-full" style={{ borderRadius: '10px', fontWeight: 600, padding: '0.75rem', textAlign: 'center' }}>
-            Agent / Admin Portal
+            Agent Portal
           </Link>
         </div>
       </div>

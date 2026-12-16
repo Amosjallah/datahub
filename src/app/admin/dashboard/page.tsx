@@ -43,7 +43,7 @@ export default function AdminDashboard() {
           setXpBalance(Number(data.xpressPortal.wallet.balance ?? 0));
         }
         const airtimeSvc = data?.xpressPortal?.services?.services?.find((s: any) => s.id === 'airtime');
-        if (airtimeSvc) setXpAirtimeAvailable(Boolean(airtimeSvc.available));
+        if (airtimeSvc) setXpAirtimeAvailable(Boolean(airtimeSvc.keyGranted || airtimeSvc.available));
         if (data?.datamartGH?.wallet) {
           setDmBalance(Number(data.datamartGH.wallet.balance ?? 0));
           if (data.datamartGH.wallet.healthy === false) {
@@ -65,7 +65,7 @@ export default function AdminDashboard() {
     },
     {
       name: 'Airtime (XpressPortal v2)',
-      status: xpAirtimeAvailable === false ? 'Paused upstream (available: false)' : 'Operational',
+      status: xpAirtimeAvailable === false ? 'Permission disabled on key' : 'Operational',
       color: xpAirtimeAvailable === false ? '#F59E0B' : '#10B981',
       success: xpAirtimeAvailable === false ? '0%' : '100%',
       latency: '—',

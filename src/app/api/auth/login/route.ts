@@ -3,10 +3,28 @@ import { createAdminClient, isSupabaseConfigured } from '@/lib/supabase';
 
 export async function POST(request: Request) {
   if (!isSupabaseConfigured()) {
-    const { email } = await request.json().catch(() => ({ email: '' }));
+    const { email, portal } = await request.json().catch(() => ({ email: '', portal: undefined }));
     const emailLower = (email || '').toLowerCase().trim();
     const isAdmin = emailLower.includes('admin') || emailLower.startsWith('superadmin');
     const isAgent = emailLower.includes('agent');
+    if (portal === 'agent' && isAdmin) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: 'Administrators must sign in through the dedicated Admin login page (/admin/login).',
+        },
+        { status: 403 }
+      );
+    }
+    if (portal === 'admin' && !isAdmin) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: 'Access restricted: This login is strictly for platform administrators.',
+        },
+        { status: 403 }
+      );
+    }
 
     if (!isAdmin && !isAgent) {
       return NextResponse.json(
@@ -33,7 +51,7 @@ export async function POST(request: Request) {
 
   const supabase = createAdminClient();
   try {
-    const { email, password } = await request.json();
+    const { email, password, portal } = await request.json();
 
     if (!email || !password) {
       return NextResponse.json(
@@ -43,6 +61,24 @@ export async function POST(request: Request) {
     }
 
     const trimmedEmail = email.trim();
+
+    // Optional server-configured admin credentials check for dedicated /admin/login portal
+    if (portal === 'admin' && process.env.ADMIN_EMAIL && process.env.ADMIN_PASSWORD) {
+      const envEmail = process.env.ADMIN_EMAIL.trim().toLowerCase();
+      if (trimmedEmail.toLowerCase() === envEmail && password === process.env.ADMIN_PASSWORD) {
+        return NextResponse.json({
+          success: true,
+          user: {
+            id: 'env-admin',
+            email: process.env.ADMIN_EMAIL.trim(),
+            role: 'admin',
+          },
+          session: null,
+          message: 'Administrator authenticated.',
+        });
+      }
+    }
+
     const { data, error } = await supabase.auth.signInWithPassword({
       email: trimmedEmail,
       password,
@@ -109,7 +145,36 @@ export async function POST(request: Request) {
     const isAdmin = userRole === 'admin' || userRole === 'super_admin' || emailLower.includes('admin') || emailLower.startsWith('superadmin');
     const isAgent = userRole === 'agent' || emailLower.includes('agent');
 
-    if (!isAdmin && !isAgent) {
+    if (portal === 'agent') {
+      if (isAdmin) {
+        return NextResponse.json(
+          {
+            success: false,
+            message: 'Admin accounts cannot sign in from the Agent Portal. Please use the dedicated Admin login page (/admin/login).',
+          },
+          { status: 403 }
+        );
+      }
+      if (!isAgent) {
+        return NextResponse.json(
+          {
+            success: false,
+            message: 'Access restricted: This portal is strictly for Agents. Customers do not need to log in to purchase data or airtime.',
+          },
+          { status: 403 }
+        );
+      }
+    } else if (portal === 'admin') {
+      if (!isAdmin) {
+        return NextResponse.json(
+          {
+            success: false,
+            message: 'Access restricted: This login is strictly for platform administrators. Agents should sign in via the Agent Portal.',
+          },
+          { status: 403 }
+        );
+      }
+    } else if (!isAdmin && !isAgent) {
       return NextResponse.json(
         {
           success: false,
