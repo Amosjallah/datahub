@@ -48,8 +48,15 @@ export async function POST(request: Request) {
       );
     }
 
+    if (!auth.walletId) {
+      return NextResponse.json(
+        { status: 'error', message: 'Partner wallet not found. Please contact support to activate your API wallet.' },
+        { status: 402 }
+      );
+    }
+
     // Check developer balance
-    if (auth.balance !== undefined && auth.balance < finalCost && auth.walletId) {
+    if (auth.balance !== undefined && auth.balance < finalCost) {
       return NextResponse.json(
         { status: 'error', message: `Insufficient wallet balance. Required: GH₵${finalCost.toFixed(2)}, Current: GH₵${Number(auth.balance).toFixed(2)}.` },
         { status: 402 }
@@ -58,24 +65,22 @@ export async function POST(request: Request) {
 
     const reference = request_id || `API_${Date.now()}_${Math.random().toString(36).substring(2, 7).toUpperCase()}`;
 
-    // Debit wallet if walletId exists
+    // Debit wallet
     let walletDebited = false;
-    if (auth.walletId) {
-      try {
-        await walletService.debit({
-          walletId: auth.walletId,
-          amount: finalCost,
-          type: 'debit',
-          reference,
-          description: `API Order: ${finalNetwork} ${service?.name || finalType} for ${targetRecipient}`,
-        });
-        walletDebited = true;
-      } catch (err: any) {
-        return NextResponse.json(
-          { status: 'error', message: err.message || 'Failed to debit partner wallet.' },
-          { status: 402 }
-        );
-      }
+    try {
+      await walletService.debit({
+        walletId: auth.walletId,
+        amount: finalCost,
+        type: 'debit',
+        reference,
+        description: `API Order: ${finalNetwork} ${service?.name || finalType} for ${targetRecipient}`,
+      });
+      walletDebited = true;
+    } catch (err: any) {
+      return NextResponse.json(
+        { status: 'error', message: err.message || 'Failed to debit partner wallet.' },
+        { status: 402 }
+      );
     }
 
     let providerSuccess = false;

@@ -68,6 +68,8 @@ export default function AgentDashboard() {
   const [manualRows, setManualRows] = useState<ManualRow[]>([]);
 
   // Wallet and Sales State
+  const [agentUserId, setAgentUserId] = useState<string | null>(null);
+  const [agentWalletId, setAgentWalletId] = useState<string | null>(null);
   const [walletBalance, setWalletBalance] = useState<number>(0);
   const [recentSales, setRecentSales] = useState<SaleItem[]>([]);
 
@@ -78,6 +80,7 @@ export default function AgentDashboard() {
       try {
         const { data: { user } } = await supabase.auth.getUser();
         if (user) {
+          setAgentUserId(user.id);
           const metaBiz = user.user_metadata?.business_name || '';
           const metaName = user.user_metadata?.full_name || user.email?.split('@')[0] || 'Agent';
           const metaRef = user.user_metadata?.referral_code || '';
@@ -104,12 +107,15 @@ export default function AgentDashboard() {
 
           const { data: wallet } = await supabase
             .from('wallets')
-            .select('cached_balance')
+            .select('id, cached_balance')
             .eq('user_id', user.id)
             .maybeSingle();
 
-          if (wallet && wallet.cached_balance !== undefined) {
-            setWalletBalance(Number(wallet.cached_balance) || 0);
+          if (wallet) {
+            setAgentWalletId(wallet.id);
+            if (wallet.cached_balance !== undefined) {
+              setWalletBalance(Number(wallet.cached_balance) || 0);
+            }
           }
         }
       } catch (err) {
@@ -233,6 +239,15 @@ export default function AgentDashboard() {
         }
       }
 
+      if (singlePaymentMethod === 'wallet' && (!agentUserId || !agentWalletId)) {
+        setSingleLoading(false);
+        setSingleStatus({
+          type: 'error',
+          message: 'Your agent wallet session is not active. Please sign in again or choose MoMo / Paystack.',
+        });
+        return;
+      }
+
       // 2. Agent Wallet Direct Deduction (Instant execution)
       const vtuResponse = await fetch('/api/vtu/recharge', {
         method: 'POST',
@@ -243,13 +258,21 @@ export default function AgentDashboard() {
           network: singleNetwork,
           serviceType: singleService,
           serviceId: singlePackage,
-          userId: 'AGENT_DIRECT',
-          walletId: 'WAL_AGENT',
+          userId: agentUserId,
+          walletId: agentWalletId,
         }),
       });
 
-      const resData = await vtuResponse.json().catch(() => ({ success: true }));
+      const resData = await vtuResponse.json().catch(() => null);
       setSingleLoading(false);
+
+      if (!vtuResponse.ok || !resData?.success) {
+        setSingleStatus({
+          type: 'error',
+          message: resData?.message || 'Unable to process wallet order. Your wallet was not charged.',
+        });
+        return;
+      }
 
       // Create local transaction record & deduct wallet balance
       const newTxId = resData.transactionId || `ORD_${Date.now().toString().slice(-6)}`;
@@ -377,6 +400,11 @@ export default function AgentDashboard() {
       return;
     }
 
+    if (!agentUserId || !agentWalletId) {
+      alert('Your agent wallet session is not active. Please sign in again.');
+      return;
+    }
+
     if (walletBalance < totalBulkAmount) {
       alert(`Insufficient wallet balance. Total bulk cost: GH₵${totalBulkAmount.toFixed(2)}, Available balance: GH₵${walletBalance.toFixed(2)}.`);
       return;
@@ -397,7 +425,7 @@ export default function AgentDashboard() {
       await new Promise(r => setTimeout(r, 400));
 
       try {
-        await fetch('/api/vtu/recharge', {
+        const res = await fetch('/api/vtu/recharge', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -406,10 +434,15 @@ export default function AgentDashboard() {
             network: row.network,
             serviceType: row.type.toLowerCase(),
             serviceId: `${row.network} ${row.plan}`,
-            userId: 'AGENT_BULK',
-            walletId: 'WAL_AGENT',
+            userId: agentUserId,
+            walletId: agentWalletId,
           }),
-        }).catch(() => null);
+        });
+        const resJson = await res.json().catch(() => null);
+        if (!res.ok || !resJson?.success) {
+          updatedRows[i].status = 'failed';
+          continue;
+        }
 
         updatedRows[i].status = 'success';
         processedCount++;

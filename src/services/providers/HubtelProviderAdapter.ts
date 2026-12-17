@@ -77,7 +77,7 @@ export class HubtelProviderAdapter implements ProviderAdapterInterface {
 
   async recharge(request: RechargeRequest): Promise<RechargeResponse> {
     const targetPhone = this.formatPhoneNumber(request.recipient);
-    const callbackUrl = `${process.env.NEXT_PUBLIC_APP_URL || 'https://quicknetdata.com'}/api/hubtel/webhook`;
+    const callbackUrl = `${process.env.NEXT_PUBLIC_APP_URL && !process.env.NEXT_PUBLIC_APP_URL.includes('quicknetdata.com') ? process.env.NEXT_PUBLIC_APP_URL : 'https://fadigitalservice.solutions'}/api/hubtel/webhook`;
 
     if (!targetPhone || targetPhone.length < 12) {
       return {

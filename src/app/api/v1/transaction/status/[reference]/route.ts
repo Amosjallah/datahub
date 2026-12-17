@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server';
 import { authenticateApiKey } from '@/lib/apiKeyAuth';
-import { DatamartGHProviderAdapter } from '@/services/providers/DatamartGHProviderAdapter';
+import { XpressPortalProviderAdapter } from '@/services/providers/XpressPortalProviderAdapter';
 
-const datamart = new DatamartGHProviderAdapter();
+const xpressPortal = new XpressPortalProviderAdapter();
 
 export async function GET(
   request: Request,
@@ -22,7 +22,7 @@ export async function GET(
   }
 
   try {
-    const result = await datamart.queryStatus(reference);
+    const result = await xpressPortal.queryStatus(reference);
 
     const finalStatus = result.status === 'success'
       ? 'SUCCESS'

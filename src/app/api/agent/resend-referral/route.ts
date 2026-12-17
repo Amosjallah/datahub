@@ -13,12 +13,12 @@ export async function POST(request: Request) {
       );
     }
 
-    const message = `Hello ${name || 'Agent'}! 👋\nHere is your QuickNet Data store referral link:\n${referralLink}\n\nShare this link with your customers to earn commissions. Referral Code: ${referralCode}`;
+    const message = `Hello ${name || 'Agent'}! 👋\nHere is your FA Digital store referral link:\n${referralLink}\n\nShare this link with your customers to earn commissions. Referral Code: ${referralCode}`;
 
     const smsRes = await sendSms({
       to: phone,
       message,
-      senderId: 'QuickNet',
+      senderId: 'FADigital',
     });
 
     return NextResponse.json({

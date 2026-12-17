@@ -14,6 +14,7 @@ interface Plan {
   volume?: string;
   capacity?: string;
   price: number;
+  agentPrice?: number;
   type?: string;
 }
 
@@ -154,6 +155,7 @@ export default function BuyData() {
               name: `${s.volume} ${s.network}`,
               network: s.network,
               price: s.retail_price,
+              agentPrice: s.agent_price,
               capacity: s.capacity,
             }))
           );
@@ -178,7 +180,7 @@ export default function BuyData() {
         })
         .map((p) => ({
           ...p,
-          price: agentCustomPrices[String(p.id)] ?? p.price,
+          price: agentRef ? (agentCustomPrices[String(p.id)] ?? p.agentPrice ?? p.price) : p.price,
         }))
     : [];
 
@@ -196,14 +198,14 @@ export default function BuyData() {
     setMessage(null);
 
     // If using wallet balance (when user has sufficient funds and chose wallet)
-    if (paymentMethod === 'wallet' && walletBalance !== null && walletBalance >= selectedPlan.price) {
+    if (paymentMethod === 'wallet' && userId && walletId && walletBalance !== null && walletBalance >= selectedPlan.price) {
       try {
         const response = await fetch('/api/vtu/recharge', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            userId: userId || 'USER_GUEST',
-            walletId: walletId || 'WAL_GUEST',
+            userId,
+            walletId,
             serviceId: `PLAN_${selectedPlan.id}`,
             amount: selectedPlan.price,
             recipient: phone,
@@ -244,7 +246,7 @@ export default function BuyData() {
     // Direct Mobile Money / Card payment — No wallet pre-funding required!
     try {
       const cleanPhone = phone.replace(/\D/g, '') || '0000000000';
-      const customerEmail = `${cleanPhone}@fadigital.com`;
+      const customerEmail = `${cleanPhone}@fadigitalservice.solutions`;
 
       const response = await fetch('/api/paystack/initialize', {
         method: 'POST',
@@ -257,6 +259,7 @@ export default function BuyData() {
           network,
           planId: selectedPlan.id,
           capacity: resolvedCapacity,
+          referral_code: agentRef || undefined,
           callbackUrl: `${window.location.origin}/buy/data?network=${encodeURIComponent(network)}&phone=${encodeURIComponent(phone)}`,
         }),
       });

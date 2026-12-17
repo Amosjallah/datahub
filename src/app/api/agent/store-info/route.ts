@@ -12,7 +12,7 @@ export async function GET(request: Request) {
 
   if (!isSupabaseConfigured()) {
     return NextResponse.json({
-      agent: { business_name: 'QuickNet Store', full_name: 'Demo Agent', referral_code: ref },
+      agent: { business_name: 'FA Digital Partner Store', full_name: 'Demo Agent', referral_code: ref },
       custom_prices: {},
     });
   }
@@ -67,7 +67,7 @@ export async function GET(request: Request) {
 
     return NextResponse.json({
       agent: {
-        business_name: agentRow.business_name || agentRow.full_name || 'QuickNet Store',
+        business_name: agentRow.business_name || agentRow.full_name || 'FA Digital Partner Store',
         full_name: agentRow.full_name || '',
         referral_code: agentRow.referral_code || cleanRef,
       },

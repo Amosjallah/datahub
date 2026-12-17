@@ -38,7 +38,11 @@ export async function POST(request: Request) {
 
     const referralCode = generateReferralCode(cleanBusinessName || name || email.split('@')[0]);
     const requestOrigin = (() => { try { return new URL(request.url).origin; } catch { return ''; } })();
-    const siteUrl = process.env.NEXT_PUBLIC_APP_URL || process.env.NEXT_PUBLIC_SITE_URL || requestOrigin || 'https://quicknetdata.com';
+    const siteUrl = requestOrigin && !requestOrigin.includes('localhost')
+      ? requestOrigin
+      : (process.env.NEXT_PUBLIC_APP_URL && !process.env.NEXT_PUBLIC_APP_URL.includes('quicknetdata.com')
+          ? process.env.NEXT_PUBLIC_APP_URL
+          : requestOrigin || 'https://fadigitalservice.solutions');
     const referralLink = `${siteUrl}/buy?ref=${referralCode}`;
     const whatsappChannelUrl = 'https://whatsapp.com/channel/0029VbDOaIr6LwHnzdP4Rs0k';
 
@@ -131,13 +135,13 @@ export async function POST(request: Request) {
       // 3. If registering as an agent, send referral link via SMS to agent's phone
       if (assignedRole === 'agent' && cleanPhone) {
         const storeLabel = cleanBusinessName ? `${cleanBusinessName}'s store` : 'your agent store';
-        const smsMessage = `Welcome to QuickNet Data! 🎉\nShare ${storeLabel} link with customers:\n${referralLink}\n\nJoin our Agents WhatsApp Channel for updates:\n${whatsappChannelUrl}\n\nReferral Code: ${referralCode}`;
+        const smsMessage = `Welcome to FA Digital! 🎉\nShare ${storeLabel} link with customers:\n${referralLink}\n\nJoin our Agents WhatsApp Channel for updates:\n${whatsappChannelUrl}\n\nReferral Code: ${referralCode}`;
         
         try {
           smsResult = await sendSms({
             to: cleanPhone,
             message: smsMessage,
-            senderId: 'QuickNet',
+            senderId: 'FADigital',
           });
         } catch (smsErr) {
           console.warn('[Register SMS Dispatch Warning]:', smsErr);

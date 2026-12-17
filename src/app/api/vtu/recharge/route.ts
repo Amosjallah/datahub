@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { VtuTransactionService } from '@/services/VtuTransactionService';
 import { XpressPortalProviderAdapter } from '@/services/providers/XpressPortalProviderAdapter';
-import { supabase, isSupabaseConfigured } from '@/lib/supabase';
+import { createAdminClient, isSupabaseConfigured } from '@/lib/supabase';
 
 const xpressPortalProvider = new XpressPortalProviderAdapter();
 const vtuService = new VtuTransactionService(xpressPortalProvider);
@@ -9,7 +9,7 @@ const vtuService = new VtuTransactionService(xpressPortalProvider);
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    let { userId, walletId, serviceId, amount, recipient, network, serviceType, planId, capacity, reference } = body;
+    const { userId, walletId, serviceId, amount, recipient, network, serviceType, planId, capacity, reference } = body;
 
     if (!amount || !recipient || !network || !serviceType) {
       return NextResponse.json(
@@ -19,32 +19,45 @@ export async function POST(request: Request) {
     }
 
     const normServiceType = String(serviceType).toLowerCase();
+    const numAmount = Number(amount);
 
-    // Resolve user & wallet if missing or demo
-    if ((!userId || !walletId || userId.includes('DEMO')) && isSupabaseConfigured()) {
-      try {
-        const { data: { user } } = await supabase.auth.getUser();
-        if (user) {
-          userId = user.id;
-          const { data: wallet } = await supabase
-            .from('wallets')
-            .select('id')
-            .eq('user_id', user.id)
-            .maybeSingle();
-
-          if (wallet) {
-            walletId = wallet.id;
-          }
-        }
-      } catch (authErr) {
-        console.warn('[VTU Recharge] Auth resolution notice:', authErr);
-      }
+    if (!isSupabaseConfigured()) {
+      return NextResponse.json(
+        { success: false, message: 'Database is not configured for wallet transactions.' },
+        { status: 503 }
+      );
     }
 
-    if (!userId || !walletId) {
+    if (!userId || !walletId || String(userId).includes('DEMO') || String(userId).includes('AGENT_') || String(userId).includes('GUEST') || String(walletId) === 'WAL_AGENT' || String(walletId) === 'WAL_GUEST') {
       return NextResponse.json(
         { success: false, message: 'User authentication and an active wallet are required to perform a recharge.' },
         { status: 401 }
+      );
+    }
+
+    // Verify wallet exists in database, belongs to userId, and has sufficient balance BEFORE preCheck/dispatch
+    const adminDb = createAdminClient();
+    const { data: walletRow, error: walletErr } = await adminDb
+      .from('wallets')
+      .select('id, user_id, cached_balance')
+      .eq('id', walletId)
+      .eq('user_id', userId)
+      .maybeSingle();
+
+    if (walletErr || !walletRow) {
+      return NextResponse.json(
+        { success: false, message: 'Active wallet not found for this user. Please use Paystack Direct Checkout or sign in again.' },
+        { status: 401 }
+      );
+    }
+
+    if (Number(walletRow.cached_balance || 0) < numAmount) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: `Insufficient wallet balance. Available: GH₵${Number(walletRow.cached_balance || 0).toFixed(2)}, Required: GH₵${numAmount.toFixed(2)}.`,
+        },
+        { status: 402 }
       );
     }
 
@@ -53,7 +66,7 @@ export async function POST(request: Request) {
       serviceType: normServiceType,
       network,
       recipient,
-      amount: Number(amount),
+      amount: numAmount,
       capacity,
       planId,
     });
@@ -69,7 +82,7 @@ export async function POST(request: Request) {
       userId,
       walletId,
       serviceId: serviceId || 'XPRESSPORTAL_VTU',
-      amount: Number(amount),
+      amount: numAmount,
       recipient,
       network,
       serviceType: normServiceType as any,

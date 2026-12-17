@@ -34,7 +34,7 @@ function AgentStoreInner() {
     setLoading(false);
   };
 
-  const storeName = agentInfo?.business_name || agentInfo?.full_name || 'QuickNet Data Store';
+  const storeName = agentInfo?.business_name || agentInfo?.full_name || 'FA Digital Partner Store';
 
   return (
     <div style={{ minHeight: '100vh', backgroundColor: '#030712', color: '#F9FAFB', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '2rem' }}>

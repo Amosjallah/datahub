@@ -177,114 +177,113 @@ function RegisterInner() {
   };
 
   return (
-    <div style={{ display: 'flex', minHeight: '100vh', backgroundColor: '#030712', color: '#F9FAFB' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', backgroundColor: '#030712', color: '#F9FAFB' }}>
       
-      {/* Left Column - Branding (Hidden on mobile) */}
+      {/* Top Section - Branding & Benefits Above */}
       <aside 
         style={{ 
-          flex: 1, 
           display: 'flex', 
           flexDirection: 'column', 
-          justifyContent: 'space-between', 
-          padding: '3rem', 
+          alignItems: 'center',
+          textAlign: 'center',
+          padding: '2.5rem 1.5rem 2rem', 
           background: isAgentMode
-            ? 'linear-gradient(135deg, #0A1628 0%, #030712 100%)'
-            : 'linear-gradient(135deg, #0F172A 0%, #030712 100%)', 
-          borderRight: '1px solid rgba(255, 255, 255, 0.05)',
+            ? 'linear-gradient(180deg, #0A1628 0%, #030712 100%)'
+            : 'linear-gradient(180deg, #0F172A 0%, #030712 100%)', 
+          borderBottom: '1px solid rgba(255, 255, 255, 0.06)',
           position: 'relative'
         }}
-        className="hide-mobile"
       >
-        <div style={{ zIndex: 2 }}>
-          <Link href="/buy" style={{ textDecoration: 'none' }}>
+        <div style={{ zIndex: 2, marginBottom: '1.25rem' }}>
+          <Link href="/" style={{ textDecoration: 'none' }}>
             <Logo />
           </Link>
         </div>
 
         {isAgentMode ? (
-          <div style={{ zIndex: 2, maxWidth: '460px', margin: 'auto 0' }}>
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', backgroundColor: 'rgba(250,204,21,0.1)', border: '1px solid rgba(250,204,21,0.25)', borderRadius: '20px', padding: '0.35rem 0.85rem', marginBottom: '1.25rem' }}>
+          <div style={{ zIndex: 2, maxWidth: '720px', margin: '0 auto' }}>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', backgroundColor: 'rgba(250,204,21,0.1)', border: '1px solid rgba(250,204,21,0.25)', borderRadius: '20px', padding: '0.35rem 0.85rem', marginBottom: '1rem' }}>
               <Star size={14} style={{ color: '#FACC15' }} />
               <span style={{ fontSize: '0.78rem', fontWeight: 800, color: '#FACC15', letterSpacing: '0.05em' }}>OFFICIAL AGENT PROGRAM</span>
             </div>
-            <h1 style={{ fontSize: '2.5rem', fontWeight: 900, lineHeight: '1.2', marginBottom: '1rem', color: '#FFFFFF', letterSpacing: '-0.02em' }}>
+            <h1 style={{ fontSize: 'clamp(1.75rem, 4vw, 2.5rem)', fontWeight: 900, lineHeight: '1.2', marginBottom: '0.85rem', color: '#FFFFFF', letterSpacing: '-0.02em' }}>
               Earn Daily With Your Own Data Store 🇬🇭
             </h1>
-            <p style={{ color: '#9CA3AF', fontSize: '1.05rem', lineHeight: '1.6', marginBottom: '2.5rem' }}>
+            <p style={{ color: '#9CA3AF', fontSize: '0.98rem', lineHeight: '1.6', marginBottom: '1.5rem' }}>
               Register with your phone number. You'll receive your personalized referral store link via SMS to share with your customers. Earn automatic commission on every bundle they buy!
             </p>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-              <div style={{ display: 'flex', gap: '1rem', alignItems: 'flex-start' }}>
-                <span style={{ fontSize: '1.5rem' }}>🔗</span>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem', textAlign: 'left' }}>
+              <div style={{ display: 'flex', gap: '0.85rem', alignItems: 'flex-start', padding: '0.9rem 1rem', borderRadius: '12px', backgroundColor: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
+                <span style={{ fontSize: '1.35rem' }}>🔗</span>
                 <div>
-                  <h3 style={{ fontSize: '1rem', fontWeight: 700, color: '#FFFFFF' }}>Instant Referral Link</h3>
-                  <p style={{ fontSize: '0.875rem', color: '#9CA3AF', marginTop: '0.15rem' }}>Your unique customer link is generated and texted to your phone immediately upon signup.</p>
+                  <h3 style={{ fontSize: '0.92rem', fontWeight: 700, color: '#FFFFFF' }}>Instant Referral Link</h3>
+                  <p style={{ fontSize: '0.8rem', color: '#9CA3AF', marginTop: '0.15rem' }}>Your unique customer link is generated and texted to your phone immediately upon signup.</p>
                 </div>
               </div>
 
-              <div style={{ display: 'flex', gap: '1rem', alignItems: 'flex-start' }}>
-                <span style={{ fontSize: '1.5rem' }}>💵</span>
+              <div style={{ display: 'flex', gap: '0.85rem', alignItems: 'flex-start', padding: '0.9rem 1rem', borderRadius: '12px', backgroundColor: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
+                <span style={{ fontSize: '1.35rem' }}>💵</span>
                 <div>
-                  <h3 style={{ fontSize: '1rem', fontWeight: 700, color: '#FFFFFF' }}>Instant Commission Wallets</h3>
-                  <p style={{ fontSize: '0.875rem', color: '#9CA3AF', marginTop: '0.15rem' }}>Every time a customer uses your link, your commission wallet is automatically credited.</p>
+                  <h3 style={{ fontSize: '0.92rem', fontWeight: 700, color: '#FFFFFF' }}>Instant Commission Wallets</h3>
+                  <p style={{ fontSize: '0.8rem', color: '#9CA3AF', marginTop: '0.15rem' }}>Every time a customer uses your link, your commission wallet is automatically credited.</p>
                 </div>
               </div>
 
-              <div style={{ display: 'flex', gap: '1rem', alignItems: 'flex-start' }}>
-                <span style={{ fontSize: '1.5rem' }}>📱</span>
+              <div style={{ display: 'flex', gap: '0.85rem', alignItems: 'flex-start', padding: '0.9rem 1rem', borderRadius: '12px', backgroundColor: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
+                <span style={{ fontSize: '1.35rem' }}>📱</span>
                 <div>
-                  <h3 style={{ fontSize: '1rem', fontWeight: 700, color: '#FFFFFF' }}>Zero Inventory Needed</h3>
-                  <p style={{ fontSize: '0.875rem', color: '#9CA3AF', marginTop: '0.15rem' }}>We handle carrier fulfillment and MoMo payments. You focus on sharing your link.</p>
+                  <h3 style={{ fontSize: '0.92rem', fontWeight: 700, color: '#FFFFFF' }}>Zero Inventory Needed</h3>
+                  <p style={{ fontSize: '0.8rem', color: '#9CA3AF', marginTop: '0.15rem' }}>We handle carrier fulfillment and MoMo payments. You focus on sharing your link.</p>
                 </div>
               </div>
 
-              <div style={{ display: 'flex', gap: '1rem', alignItems: 'flex-start' }}>
-                <span style={{ fontSize: '1.5rem' }}>💬</span>
+              <div style={{ display: 'flex', gap: '0.85rem', alignItems: 'flex-start', padding: '0.9rem 1rem', borderRadius: '12px', backgroundColor: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
+                <span style={{ fontSize: '1.35rem' }}>💬</span>
                 <div>
-                  <h3 style={{ fontSize: '1rem', fontWeight: 700, color: '#FFFFFF' }}>Official Seller WhatsApp Channel</h3>
-                  <p style={{ fontSize: '0.875rem', color: '#9CA3AF', marginTop: '0.15rem' }}>Get instant rate updates, network alerts, and reseller support in our official WhatsApp channel after registering.</p>
+                  <h3 style={{ fontSize: '0.92rem', fontWeight: 700, color: '#FFFFFF' }}>Official Seller WhatsApp Channel</h3>
+                  <p style={{ fontSize: '0.8rem', color: '#9CA3AF', marginTop: '0.15rem' }}>Get instant rate updates, network alerts, and reseller support in our official WhatsApp channel after registering.</p>
                 </div>
               </div>
             </div>
           </div>
         ) : (
-          <div style={{ zIndex: 2, maxWidth: '460px', margin: 'auto 0' }}>
-            <h1 style={{ fontSize: '2.5rem', fontWeight: 900, lineHeight: '1.2', marginBottom: '1rem', color: '#FFFFFF', letterSpacing: '-0.02em' }}>
+          <div style={{ zIndex: 2, maxWidth: '680px', margin: '0 auto' }}>
+            <h1 style={{ fontSize: 'clamp(1.75rem, 4vw, 2.5rem)', fontWeight: 900, lineHeight: '1.2', marginBottom: '0.85rem', color: '#FFFFFF', letterSpacing: '-0.02em' }}>
               Join Ghana's #1 Cheapest Data Platform 🇬🇭
             </h1>
-            <p style={{ color: '#9CA3AF', fontSize: '1.05rem', lineHeight: '1.6', marginBottom: '2.5rem' }}>
+            <p style={{ color: '#9CA3AF', fontSize: '0.98rem', lineHeight: '1.6', marginBottom: '1.5rem' }}>
               Create a free account to unlock cheaper agent rates, track orders in real-time, and run your reseller business with zero setup fees.
             </p>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-              <div style={{ display: 'flex', gap: '1rem', alignItems: 'flex-start' }}>
-                <span style={{ fontSize: '1.5rem' }}>⚡</span>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem', textAlign: 'left' }}>
+              <div style={{ display: 'flex', gap: '0.85rem', alignItems: 'flex-start', padding: '0.9rem 1rem', borderRadius: '12px', backgroundColor: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
+                <span style={{ fontSize: '1.35rem' }}>⚡</span>
                 <div>
-                  <h3 style={{ fontSize: '1rem', fontWeight: 700, color: '#FFFFFF' }}>Instant Data Delivery</h3>
-                  <p style={{ fontSize: '0.875rem', color: '#9CA3AF', marginTop: '0.15rem' }}>Orders are processed instantly with automatic delivery updates.</p>
+                  <h3 style={{ fontSize: '0.92rem', fontWeight: 700, color: '#FFFFFF' }}>Instant Data Delivery</h3>
+                  <p style={{ fontSize: '0.8rem', color: '#9CA3AF', marginTop: '0.15rem' }}>Orders are processed instantly with automatic delivery updates.</p>
                 </div>
               </div>
 
-              <div style={{ display: 'flex', gap: '1rem', alignItems: 'flex-start' }}>
-                <span style={{ fontSize: '1.5rem' }}>💰</span>
+              <div style={{ display: 'flex', gap: '0.85rem', alignItems: 'flex-start', padding: '0.9rem 1rem', borderRadius: '12px', backgroundColor: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
+                <span style={{ fontSize: '1.35rem' }}>💰</span>
                 <div>
-                  <h3 style={{ fontSize: '1rem', fontWeight: 700, color: '#FFFFFF' }}>Wholesale Reseller Rates</h3>
-                  <p style={{ fontSize: '0.875rem', color: '#9CA3AF', marginTop: '0.15rem' }}>Save up to 10% on MTN, Telecel, and AirtelTigo bundles.</p>
+                  <h3 style={{ fontSize: '0.92rem', fontWeight: 700, color: '#FFFFFF' }}>Wholesale Reseller Rates</h3>
+                  <p style={{ fontSize: '0.8rem', color: '#9CA3AF', marginTop: '0.15rem' }}>Save up to 10% on MTN, Telecel, and AirtelTigo bundles.</p>
                 </div>
               </div>
             </div>
           </div>
         )}
 
-        <div style={{ zIndex: 2, display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#9CA3AF', fontSize: '0.875rem' }}>
+        <div style={{ zIndex: 2, display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#9CA3AF', fontSize: '0.85rem', marginTop: '1.5rem' }}>
           <span>💬</span>
           <span>Join 30,000+ active customers & agents daily!</span>
         </div>
       </aside>
 
-      {/* Right Column - Sign Up Form OR Agent Success Card */}
-      <section style={{ flex: 1.2, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2rem' }}>
+      {/* Bottom Section - Registration Form Below OR Agent Success Card */}
+      <section style={{ flex: 1, display: 'flex', alignItems: 'flex-start', justifyContent: 'center', padding: '2.5rem 1.5rem 4rem' }}>
         <div style={{ width: '100%', maxWidth: '480px' }} className="animate-fade-up">
 
           {/* AGENT POST-REGISTRATION SUCCESS MODAL / CARD */}
@@ -316,7 +315,7 @@ function RegisterInner() {
               </h2>
 
               <p style={{ color: '#9CA3AF', fontSize: '0.9rem', lineHeight: '1.6', marginBottom: '1.75rem' }}>
-                Welcome to QuickNet Data! Your agent referral link has been created and an SMS confirmation was dispatched to <strong style={{ color: '#FACC15' }}>{agentRegisteredData.phone}</strong>.
+                Welcome to FA Digital! Your agent referral link has been created and an SMS confirmation was dispatched to <strong style={{ color: '#FACC15' }}>{agentRegisteredData.phone}</strong>.
               </p>
 
               {/* Referral Code Box */}

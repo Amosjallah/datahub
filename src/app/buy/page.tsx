@@ -11,6 +11,7 @@ interface Package {
   network: 'YELLO' | 'TELECEL' | 'AT';
   capacity: string;
   price: number;
+  agentPrice: number;
   displayName: string;
   inStock: boolean;
 }
@@ -20,6 +21,7 @@ const initialPackages: Package[] = dataServices.map((s) => ({
   network: s.network === 'MTN' ? 'YELLO' : s.network === 'Telecel' ? 'TELECEL' : 'AT',
   capacity: `${s.capacity || String(s.volume || '').replace(/\D/g, '')} GB`,
   price: s.retail_price,
+  agentPrice: s.agent_price,
   displayName: `${s.network === 'AirtelTigo' ? 'AT' : s.network} ${s.volume} (Non-Expiry)`,
   inStock: s.status === 'available',
 }));
@@ -123,6 +125,7 @@ export default function Buy() {
             network: p.network === 'MTN' ? 'YELLO' : p.network === 'Telecel' ? 'TELECEL' : 'AT',
             capacity: `${p.capacity || String(p.volume || '').replace(/\D/g, '')} GB`,
             price: Number(p.retailPrice ?? p.price),
+            agentPrice: Number(p.agentPrice ?? p.retailPrice ?? p.price),
             displayName: `${p.network === 'AirtelTigo' ? 'AT' : p.network} ${p.volume || `${p.capacity}GB`} (Non-Expiry)`,
             inStock: p.inStock !== false,
           }));
@@ -185,7 +188,7 @@ export default function Buy() {
       const targetNet = networkLabel || (activeNetwork === 'YELLO' ? 'MTN' : activeNetwork === 'TELECEL' ? 'Telecel' : 'AirtelTigo');
 
       // PAYSTACK CHECKOUT
-      const customerEmail = `${cleanPayer}@quicknetdata.com`;
+      const customerEmail = `${cleanPayer}@fadigitalservice.solutions`;
 
       const response = await fetch('/api/paystack/initialize', {
         method: 'POST',
@@ -350,7 +353,8 @@ export default function Buy() {
 
   const effectivePackages = packagesList.map((p) => ({
     ...p,
-    price: agentCustomPrices[p.id] ?? p.price,
+    // When visiting via an agent's link (?ref=...), show only the agent's custom selling price (or default agent price), never retail price.
+    price: agentRef ? (agentCustomPrices[p.id] ?? p.agentPrice ?? p.price) : p.price,
   }));
   const filteredPackages = effectivePackages.filter(p => p.network === activeNetwork);
   const filteredBulkPackages = effectivePackages.filter(p => p.network === bulkNetwork);

@@ -48,7 +48,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const customerEmail = email || `${effectivePayerPhone.replace(/\D/g, '') || 'customer'}@quicknetdata.com`;
+    const customerEmail = email || `${effectivePayerPhone.replace(/\D/g, '') || 'customer'}@fadigitalservice.solutions`;
     const assignedRefCode = referral_code || referralCode || null;
     const normService = String(service || 'data').toLowerCase();
 
@@ -83,7 +83,7 @@ export async function POST(request: Request) {
       email: customerEmail,
       amount: numAmount,
       reference,
-      callbackUrl: callbackUrl || `${request.headers.get('origin') || 'https://quicknetdata.com'}/buy?reference=${reference}`,
+      callbackUrl: callbackUrl || `${request.headers.get('origin') || 'https://fadigitalservice.solutions'}/buy?reference=${reference}`,
       metadata: {
         userId: userId || null,
         walletId: walletId || null,

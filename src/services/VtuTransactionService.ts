@@ -1,7 +1,7 @@
-import { supabase, isSupabaseConfigured } from '../lib/supabase';
+import { createAdminClient, isSupabaseConfigured } from '../lib/supabase';
 import { WalletService } from './WalletService';
 import { ProviderAdapterInterface } from './providers/ProviderAdapterInterface';
-import { DatamartGHProviderAdapter } from './providers/DatamartGHProviderAdapter';
+import { XpressPortalProviderAdapter } from './providers/XpressPortalProviderAdapter';
 
 interface CreateTransactionPayload {
   userId: string;
@@ -22,43 +22,61 @@ export class VtuTransactionService {
 
   constructor(provider?: ProviderAdapterInterface) {
     this.walletService = new WalletService();
-    this.provider = provider || new DatamartGHProviderAdapter();
+    this.provider = provider || new XpressPortalProviderAdapter();
   }
 
   /**
    * Process a VTU recharge from start to finish.
    */
   async processTransaction(payload: CreateTransactionPayload) {
+    if (!isSupabaseConfigured()) {
+      throw new Error('Database is not configured. Cannot process wallet recharge.');
+    }
+
+    const db = createAdminClient();
+    const { data: walletRow, error: walletErr } = await db
+      .from('wallets')
+      .select('id, user_id, cached_balance')
+      .eq('id', payload.walletId)
+      .eq('user_id', payload.userId)
+      .maybeSingle();
+
+    if (walletErr || !walletRow) {
+      throw new Error('Valid user wallet not found. Order was cancelled before contacting upstream provider.');
+    }
+
+    if (Number(walletRow.cached_balance || 0) < Number(payload.amount)) {
+      throw new Error(`Insufficient wallet balance. Available: GH₵${Number(walletRow.cached_balance || 0).toFixed(2)}.`);
+    }
+
     const reference = payload.reference || `VTU_${Date.now()}_${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
 
     let recordId = reference;
 
-    // 1. Create a pending transaction record if Supabase is active
-    if (isSupabaseConfigured()) {
-      try {
-        const { data: record, error: recordError } = await supabase
-          .from('transaction_records')
-          .insert({
-            user_id: payload.userId,
-            service_id: payload.serviceId,
-            amount: payload.amount,
-            recipient: payload.recipient,
-            status: 'pending',
-          })
-          .select()
-          .single();
+    // 1. Create a pending transaction record in Supabase
+    try {
+      const { data: record, error: recordError } = await db
+        .from('transaction_records')
+        .insert({
+          user_id: payload.userId,
+          service_id: payload.serviceId,
+          amount: payload.amount,
+          recipient: payload.recipient,
+          status: 'pending',
+        })
+        .select()
+        .single();
 
-        if (!recordError && record) {
-          recordId = record.id;
-        }
-      } catch (err: any) {
-        console.warn('[VtuTransactionService] Supabase record creation skipped/failed:', err.message);
+      if (!recordError && record) {
+        recordId = record.id;
       }
+    } catch (err: any) {
+      console.warn('[VtuTransactionService] Supabase record creation skipped/failed:', err.message);
     }
 
     try {
       // 2. Debit the user's wallet (locks row, throws error if insufficient balance)
-      await this.walletService.debit({
+      const debitTxId = await this.walletService.debit({
         walletId: payload.walletId,
         amount: payload.amount,
         type: 'debit',
@@ -66,10 +84,14 @@ export class VtuTransactionService {
         description: `VTU Purchase: ${payload.network} ${payload.serviceType} for ${payload.recipient}`,
       });
 
-      // Update record status to processing if connected
-      if (isSupabaseConfigured() && recordId !== reference) {
+      if (!debitTxId || String(debitTxId).startsWith('MOCK_')) {
+        throw new Error('Wallet debit could not be verified on ledger.');
+      }
+
+      // Update record status to processing
+      if (recordId !== reference) {
         try {
-          await supabase
+          await db
             .from('transaction_records')
             .update({ status: 'processing' })
             .eq('id', recordId);
@@ -77,9 +99,9 @@ export class VtuTransactionService {
       }
 
     } catch (debitError: any) {
-      if (isSupabaseConfigured() && recordId !== reference) {
+      if (recordId !== reference) {
         try {
-          await supabase
+          await db
             .from('transaction_records')
             .update({ status: 'failed', provider_reference: debitError.message })
             .eq('id', recordId);
@@ -102,9 +124,9 @@ export class VtuTransactionService {
 
       if (response.success && (response.status === 'success' || response.status === 'processing')) {
         // Success or in-flight processing: Update record without triggering premature refund
-        if (isSupabaseConfigured() && recordId !== reference) {
+        if (recordId !== reference) {
           try {
-            await supabase
+            await db
               .from('transaction_records')
               .update({
                 status: response.status,
@@ -132,6 +154,7 @@ export class VtuTransactionService {
    */
   private async handleRefund(walletId: string, amount: number, reference: string, recordId: string, reason: string) {
     const refundRef = `REFUND_${reference}`;
+    const db = createAdminClient();
     
     // Credit back to user wallet
     await this.walletService.credit({
@@ -145,7 +168,7 @@ export class VtuTransactionService {
     // Mark transaction record as reversed if connected
     if (isSupabaseConfigured() && recordId !== reference) {
       try {
-        await supabase
+        await db
           .from('transaction_records')
           .update({
             status: 'reversed',

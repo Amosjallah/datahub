@@ -14,7 +14,7 @@ export async function GET(request: Request) {
   return NextResponse.json({
     status: 'success',
     data: {
-      account_name: auth.name || 'QuickNet API Partner',
+      account_name: auth.name || 'FA Digital API Partner',
       role: auth.role || 'api_partner',
       wallet_id: auth.walletId,
       balance: Number(auth.balance || 0).toFixed(2),

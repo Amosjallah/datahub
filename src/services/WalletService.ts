@@ -1,4 +1,4 @@
-import { supabase, isSupabaseConfigured } from '../lib/supabase';
+import { supabase, createAdminClient, isSupabaseConfigured } from '../lib/supabase';
 
 export interface WalletTransactionPayload {
   walletId: string;
@@ -9,41 +9,31 @@ export interface WalletTransactionPayload {
 }
 
 export class WalletService {
+  private getDb() {
+    return typeof window === 'undefined' ? createAdminClient() : supabase;
+  }
+
   /**
    * Create a new wallet for a user.
    */
   async createWallet(userId: string, currency = 'GHS') {
     if (!isSupabaseConfigured()) {
-      return {
-        id: `WAL_MOCK_${userId}`,
+      throw new Error('Database is not configured.');
+    }
+
+    const db = this.getDb();
+    const { data, error } = await db
+      .from('wallets')
+      .insert({
         user_id: userId,
         currency,
         cached_balance: 0.0000,
-      };
-    }
+      })
+      .select()
+      .single();
 
-    try {
-      const { data, error } = await supabase
-        .from('wallets')
-        .insert({
-          user_id: userId,
-          currency,
-          cached_balance: 0.0000,
-        })
-        .select()
-        .single();
-
-      if (error) throw new Error(`Failed to create wallet: ${error.message}`);
-      return data;
-    } catch (error: any) {
-      console.warn('[WalletService] Supabase createWallet error, falling back to mock:', error.message);
-      return {
-        id: `WAL_MOCK_${userId}`,
-        user_id: userId,
-        currency,
-        cached_balance: 0.0000,
-      };
-    }
+    if (error) throw new Error(`Failed to create wallet: ${error.message}`);
+    return data;
   }
 
   /**
@@ -55,27 +45,23 @@ export class WalletService {
     }
 
     if (!isSupabaseConfigured()) {
-      return `MOCK_TX_CREDIT_${Date.now()}`;
+      throw new Error('Database is not configured for wallet credits.');
     }
 
-    try {
-      const { data: transactionId, error } = await supabase.rpc('credit_wallet', {
-        p_wallet_id: payload.walletId,
-        p_amount: payload.amount,
-        p_type: payload.type,
-        p_reference: payload.reference,
-        p_description: payload.description || null,
-      });
+    const db = this.getDb();
+    const { data: transactionId, error } = await db.rpc('credit_wallet', {
+      p_wallet_id: payload.walletId,
+      p_amount: payload.amount,
+      p_type: payload.type,
+      p_reference: payload.reference,
+      p_description: payload.description || null,
+    });
 
-      if (error) {
-        throw new Error(`Credit transaction failed: ${error.message}`);
-      }
-
-      return transactionId;
-    } catch (error: any) {
-      console.warn('[WalletService] Supabase credit error, falling back to mock:', error.message);
-      return `MOCK_TX_CREDIT_${Date.now()}`;
+    if (error) {
+      throw new Error(`Credit transaction failed: ${error.message}`);
     }
+
+    return transactionId;
   }
 
   /**
@@ -87,27 +73,27 @@ export class WalletService {
     }
 
     if (!isSupabaseConfigured()) {
-      return `MOCK_TX_DEBIT_${Date.now()}`;
+      throw new Error('Database is not configured for wallet debits.');
     }
 
-    try {
-      const { data: transactionId, error } = await supabase.rpc('debit_wallet', {
-        p_wallet_id: payload.walletId,
-        p_amount: payload.amount,
-        p_type: payload.type,
-        p_reference: payload.reference,
-        p_description: payload.description || null,
-      });
+    const db = this.getDb();
+    const { data: transactionId, error } = await db.rpc('debit_wallet', {
+      p_wallet_id: payload.walletId,
+      p_amount: payload.amount,
+      p_type: payload.type,
+      p_reference: payload.reference,
+      p_description: payload.description || null,
+    });
 
-      if (error) {
-        throw new Error(`Debit transaction failed: ${error.message}`);
-      }
-
-      return transactionId;
-    } catch (error: any) {
-      console.warn('[WalletService] Supabase debit error, falling back to mock:', error.message);
-      return `MOCK_TX_DEBIT_${Date.now()}`;
+    if (error) {
+      throw new Error(`Debit transaction failed: ${error.message}`);
     }
+
+    if (!transactionId) {
+      throw new Error('Debit transaction failed: ledger did not return a transaction ID.');
+    }
+
+    return transactionId;
   }
 
   /**
@@ -116,23 +102,19 @@ export class WalletService {
    */
   async calculateRealBalance(walletId: string): Promise<number> {
     if (!isSupabaseConfigured()) {
-      return 245.50;
+      return 0;
     }
 
-    try {
-      const { data, error } = await supabase
-        .from('wallet_transactions')
-        .select('amount')
-        .eq('wallet_id', walletId);
+    const db = this.getDb();
+    const { data, error } = await db
+      .from('wallet_transactions')
+      .select('amount')
+      .eq('wallet_id', walletId);
 
-      if (error) {
-        throw new Error(`Failed to query ledger transactions: ${error.message}`);
-      }
-
-      return data.reduce((sum, tx) => sum + Number(tx.amount), 0);
-    } catch (error: any) {
-      console.warn('[WalletService] Supabase balance query error, falling back to mock balance:', error.message);
-      return 245.50;
+    if (error) {
+      throw new Error(`Failed to query ledger transactions: ${error.message}`);
     }
+
+    return data.reduce((sum, tx) => sum + Number(tx.amount), 0);
   }
 }

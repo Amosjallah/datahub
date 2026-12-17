@@ -16,7 +16,7 @@ export default function ApiDocs() {
 
   const codeBlocks = {
     authHeader: `Authorization: Bearer fa_sec_live_your_api_key_here`,
-    servicesCurl: `curl -X GET https://quicknetdata.com/api/v1/services \\
+    servicesCurl: `curl -X GET https://fadigitalservice.solutions/api/v1/services \\
   -H "Authorization: Bearer fa_sec_live_your_api_key_here"`,
     servicesResponse: `{
   "status": "success",
@@ -48,12 +48,12 @@ export default function ApiDocs() {
     }
   ]
 }`,
-    balanceCurl: `curl -X GET https://quicknetdata.com/api/v1/wallet/balance \\
+    balanceCurl: `curl -X GET https://fadigitalservice.solutions/api/v1/wallet/balance \\
   -H "Authorization: Bearer fa_sec_live_your_api_key_here"`,
     balanceResponse: `{
   "status": "success",
   "data": {
-    "account_name": "QuickNet Partner",
+    "account_name": "FA Digital Partner",
     "role": "api_partner",
     "wallet_id": "wal_892b1",
     "balance": "1450.00",
@@ -61,7 +61,7 @@ export default function ApiDocs() {
     "timestamp": "2026-10-07T17:30:00Z"
   }
 }`,
-    purchaseDataCurl: `curl -X POST https://quicknetdata.com/api/v1/data \\
+    purchaseDataCurl: `curl -X POST https://fadigitalservice.solutions/api/v1/data \\
   -H "Authorization: Bearer fa_sec_live_your_api_key_here" \\
   -H "Content-Type: application/json" \\
   -d '{
@@ -70,7 +70,7 @@ export default function ApiDocs() {
     "network": "MTN",
     "request_id": "TXN_CLIENT_99218"
   }'`,
-    purchaseAirtimeCurl: `curl -X POST https://quicknetdata.com/api/v1/airtime \\
+    purchaseAirtimeCurl: `curl -X POST https://fadigitalservice.solutions/api/v1/airtime \\
   -H "Authorization: Bearer fa_sec_live_your_api_key_here" \\
   -H "Content-Type: application/json" \\
   -d '{
@@ -79,7 +79,7 @@ export default function ApiDocs() {
     "network": "MTN",
     "request_id": "TXN_AIR_55412"
   }'`,
-    purchaseBillCurl: `curl -X POST https://quicknetdata.com/api/v1/bills \\
+    purchaseBillCurl: `curl -X POST https://fadigitalservice.solutions/api/v1/bills \\
   -H "Authorization: Bearer fa_sec_live_your_api_key_here" \\
   -H "Content-Type: application/json" \\
   -d '{
@@ -92,7 +92,7 @@ export default function ApiDocs() {
   "status": "success",
   "data": {
     "reference": "TXN_CLIENT_99218",
-    "provider_reference": "DMG_ORD_449102",
+    "provider_reference": "ORD_449102",
     "service": "MTN Data 10GB",
     "network": "MTN",
     "recipient": "0241234567",
@@ -103,14 +103,14 @@ export default function ApiDocs() {
     "created_at": "2026-10-07T17:30:05Z"
   }
 }`,
-    statusCurl: `curl -X GET https://quicknetdata.com/api/v1/transaction/status/TXN_CLIENT_99218 \\
+    statusCurl: `curl -X GET https://fadigitalservice.solutions/api/v1/transaction/status/TXN_CLIENT_99218 \\
   -H "Authorization: Bearer fa_sec_live_your_api_key_here"`,
     statusResponse: `{
   "status": "success",
   "data": {
     "reference": "TXN_CLIENT_99218",
     "status": "delivered",
-    "provider_reference": "DMG_ORD_449102",
+    "provider_reference": "ORD_449102",
     "success": true
   }
 }`
@@ -128,7 +128,7 @@ export default function ApiDocs() {
             Integrate all services with our <span className="text-gradient">REST API</span>
           </h1>
           <p style={{ color: '#9CA3AF', fontSize: '1.05rem', lineHeight: '1.6' }}>
-            Direct access to MTN, Telecel, and AirtelTigo data bundles powered exclusively by DatamartGH.
+            Direct access to MTN, Telecel, and AirtelTigo data bundles, airtime, and vouchers powered by FA Digital &amp; XpressPortal v2.
           </p>
 
           <div style={{ display: 'flex', justifyContent: 'center', gap: '1rem', marginTop: '1.5rem', flexWrap: 'wrap' }}>

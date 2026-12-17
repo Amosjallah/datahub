@@ -26,9 +26,17 @@ export async function POST(request: Request) {
       );
     }
 
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL || new URL(request.url).origin;
+    const reqUrl = new URL(request.url);
+    const forwardedHost = request.headers.get('x-forwarded-host');
+    const forwardedProto = request.headers.get('x-forwarded-proto') || 'https';
+    const headerOrigin = request.headers.get('origin') || (forwardedHost ? `${forwardedProto}://${forwardedHost}` : '');
+    const envUrl = process.env.NEXT_PUBLIC_APP_URL && !process.env.NEXT_PUBLIC_APP_URL.includes('quicknetdata.com')
+      ? process.env.NEXT_PUBLIC_APP_URL.replace(/\/+$/, '')
+      : '';
+    const appUrl = (headerOrigin && !headerOrigin.includes('localhost') ? headerOrigin : envUrl || reqUrl.origin || 'https://fadigitalservice.solutions').replace(/\/+$/, '');
+
     const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-      redirectTo: `${appUrl}/reset-password`,
+      redirectTo: `${appUrl}/reset`,
     });
 
     if (error) {

@@ -186,7 +186,7 @@ function ApiAccessInner() {
               <div style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '64px', height: '64px', borderRadius: '16px', backgroundColor: 'rgba(var(--color-brand-primary-rgb, 250,204,21), 0.12)', marginBottom: '1rem' }}>
                 <Code size={28} style={{ color: 'var(--color-brand-primary)' }} />
               </div>
-              <h1 style={{ fontSize: '1.6rem', fontWeight: 900, marginBottom: '0.5rem' }}>QuickNet Developer API</h1>
+              <h1 style={{ fontSize: '1.6rem', fontWeight: 900, marginBottom: '0.5rem' }}>FA Digital Developer API</h1>
               <p style={{ color: 'var(--color-text-muted)', fontSize: '0.9rem', maxWidth: '540px', margin: '0 auto' }}>
                 Integrate our data bundle purchasing API into your own app or platform. Apply for API access and get your key after a quick verification.
               </p>
@@ -195,7 +195,7 @@ function ApiAccessInner() {
             {/* Benefits */}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem', marginBottom: '2rem' }}>
               {[
-                { icon: <Zap size={20} />, title: 'Instant Delivery', desc: 'API responses in under 3 seconds with DatamartGH backbone.' },
+                { icon: <Zap size={20} />, title: 'Instant Delivery', desc: 'API responses in under 3 seconds with XpressPortal v2 backbone.' },
                 { icon: <Shield size={20} />, title: 'Secure Keys', desc: 'Bearer token auth. Keys can be revoked anytime from your dashboard.' },
                 { icon: <Code size={20} />, title: 'REST API', desc: 'Simple JSON endpoints. Buy data, check balance, query status.' },
               ].map((b, i) => (
@@ -322,7 +322,7 @@ function ApiAccessInner() {
               </div>
 
               <div style={{ padding: '0.85rem 1rem', backgroundColor: 'rgba(59,130,246,0.08)', border: '1px solid rgba(59,130,246,0.2)', borderRadius: '8px', fontSize: '0.8rem', color: '#93C5FD' }}>
-                🔒 Your information is kept strictly confidential and used only for API access verification by the QuickNet team.
+                🔒 Your information is kept strictly confidential and used only for API access verification by the FA Digital team.
               </div>
 
               <button type="submit" className="btn btn-primary" disabled={submitting} style={{ height: '48px', fontWeight: 800, fontSize: '0.95rem' }}>
