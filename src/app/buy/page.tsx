@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import PublicLayout from '@/components/PublicLayout';
-import { Loader2, Database, CheckCircle2, Star, ShieldCheck, UserCheck, Users, CreditCard, X, Phone, AlertTriangle } from 'lucide-react';
+import { Loader2, Database, CheckCircle2, Star, ShieldCheck, UserCheck, Users, CreditCard, X, Phone, AlertTriangle, FileText } from 'lucide-react';
 import { broadcastTransaction } from '@/lib/liveTransactions';
 import { dataServices } from '@/lib/servicesData';
 
@@ -27,7 +27,7 @@ const initialPackages: Package[] = dataServices.map((s) => ({
 }));
 
 export default function Buy() {
-  const [activeService, setActiveService] = useState<'data' | 'airtime' | 'bulk'>('data');
+  const [activeService, setActiveService] = useState<'data' | 'airtime' | 'voucher' | 'bulk'>('data');
   const [activeNetwork, setActiveNetwork] = useState<'YELLO' | 'TELECEL' | 'AT'>('YELLO');
   const [packagesList, setPackagesList] = useState<Package[]>(initialPackages);
   const [selectedPackage, setSelectedPackage] = useState<Package | null>(null);
@@ -39,6 +39,13 @@ export default function Buy() {
   const [airtimeNetwork, setAirtimeNetwork] = useState<'MTN' | 'Telecel' | 'AirtelTigo'>('MTN');
   const [airtimeAmount, setAirtimeAmount] = useState<string>('10');
   const [airtimeBuyFor, setAirtimeBuyFor] = useState<'self' | 'others'>('self');
+
+  // Result Checker (Voucher) State
+  const [vouchersList, setVouchersList] = useState<Array<{ id: string; name: string; slug: string; description: string; price: number; available: number }>>([
+    { id: 'e5cd95ca-ed2d-47ca-b8d4-bbfaf8780f78', name: 'WASSCE RESULTS CHECKER', slug: 'wassce_results_checker', description: 'Check your WASSCE results online (1 candidate).', price: 17.50, available: 10 },
+    { id: 'b3381827-4100-4e5f-b22e-c3faaac35aad', name: 'BECE RESULTS CHECKER', slug: 'bece_results_checker', description: 'Check your BECE results online (1 candidate).', price: 17.50, available: 10 },
+  ]);
+  const [selectedVoucherId, setSelectedVoucherId] = useState<string>('e5cd95ca-ed2d-47ca-b8d4-bbfaf8780f78');
 
   // Purchase targets: 'self' vs 'others'
   const [dataBuyFor, setDataBuyFor] = useState<'self' | 'others'>('self');
@@ -72,6 +79,7 @@ export default function Buy() {
 
     const svcParam = (params.get('service') || params.get('tab') || '').toLowerCase();
     if (svcParam === 'airtime') setActiveService('airtime');
+    else if (svcParam === 'voucher' || svcParam === 'checker' || svcParam === 'results') setActiveService('voucher');
     else if (svcParam === 'bulk') setActiveService('bulk');
     else if (svcParam === 'data') setActiveService('data');
 
@@ -87,14 +95,14 @@ export default function Buy() {
       setAirtimeNetwork('AirtelTigo');
     }
     
-    // 1. Capture Agent Referral Code
+    // 1. Capture Agent Referral Code ONLY when present in URL (or during active Paystack callback return)
     const refParam = params.get('agent') || params.get('ref') || params.get('referral');
     const isPaymentRef = refParam && (refParam.startsWith('ORDER_') || refParam.startsWith('WAL_') || refParam.length > 20);
-    
+    const payRef = params.get('reference') || params.get('trxref') || (isPaymentRef ? refParam : null);
+
     if (refParam && !isPaymentRef) {
       setAgentRef(refParam);
       sessionStorage.setItem('referral_ref', refParam);
-      localStorage.setItem('referral_ref', refParam);
       fetch(`/api/agent/store-info?ref=${encodeURIComponent(refParam)}`)
         .then((r) => r.json())
         .then((d) => {
@@ -102,8 +110,8 @@ export default function Buy() {
           if (d?.custom_prices) setAgentCustomPrices(d.custom_prices);
         })
         .catch(() => {});
-    } else {
-      const stored = sessionStorage.getItem('referral_ref') || localStorage.getItem('referral_ref');
+    } else if (payRef) {
+      const stored = sessionStorage.getItem('referral_ref');
       if (stored) {
         setAgentRef(stored);
         fetch(`/api/agent/store-info?ref=${encodeURIComponent(stored)}`)
@@ -114,7 +122,32 @@ export default function Buy() {
           })
           .catch(() => {});
       }
+    } else {
+      sessionStorage.removeItem('referral_ref');
+      localStorage.removeItem('referral_ref');
+      setAgentRef(null);
+      setAgentStoreName(null);
+      setAgentCustomPrices({});
     }
+
+    fetch('/api/xpressportal')
+      .then((r) => r.json())
+      .then((d) => {
+        const liveVouchers = d?.xpressPortal?.vouchers;
+        if (Array.isArray(liveVouchers) && liveVouchers.length > 0) {
+          const mappedVouchers = liveVouchers.map((v: any) => ({
+            id: String(v.id),
+            name: String(v.name || 'Result Checker'),
+            slug: String(v.slug || ''),
+            description: String(v.description || 'Official WAEC Result Checker PIN'),
+            price: Number(v.priceMinor || 1750) / 100,
+            available: Number(v.available ?? 0),
+          }));
+          setVouchersList(mappedVouchers);
+          setSelectedVoucherId(mappedVouchers[0].id);
+        }
+      })
+      .catch(() => {});
 
     fetch('/api/vtu/recharge')
       .then((r) => r.json())
@@ -135,8 +168,6 @@ export default function Buy() {
       .catch(() => {});
 
     // 2. Check for Paystack callback return
-    const payRef = params.get('reference') || params.get('trxref') || (isPaymentRef ? refParam : null);
-
     if (payRef && payRef !== 'PAYSTACK_REF') {
       setLoading(true);
       fetch(`/api/paystack/verify?reference=${encodeURIComponent(payRef)}`)
@@ -163,6 +194,7 @@ export default function Buy() {
     deliverToPhone,
     serviceType = 'data',
     networkLabel,
+    planIdOverride,
     broadcastInfo,
     buyFor = 'self',
     accountNum = undefined,
@@ -171,8 +203,9 @@ export default function Buy() {
     payAmount: number;
     deductFromPhone: string;
     deliverToPhone: string;
-    serviceType?: 'data' | 'airtime';
+    serviceType?: 'data' | 'airtime' | 'voucher';
     networkLabel?: string;
+    planIdOverride?: string;
     description: string;
     broadcastInfo?: { name: string; network: 'MTN' | 'Telecel' | 'AirtelTigo'; bundle: string; amountStr: string };
     buyFor?: 'self' | 'others';
@@ -203,7 +236,7 @@ export default function Buy() {
           buy_for: buyFor,
           service: serviceType,
           network: targetNet,
-          planId: serviceType === 'data' ? (selectedPackage?.id || bulkPackage?.id) : undefined,
+          planId: planIdOverride || (serviceType === 'data' ? (selectedPackage?.id || bulkPackage?.id) : undefined),
           capacity: serviceType === 'data' ? (selectedPackage?.capacity || bulkPackage?.capacity) : undefined,
           recipientCount,
           referral_code: agentRef || undefined,
@@ -398,7 +431,7 @@ export default function Buy() {
               {agentStoreName ? `Welcome to ${agentStoreName}` : 'Direct MoMo Deduction & Instant Delivery'}
             </span>
             <h1 style={{ fontSize: 'clamp(2rem, 5vw, 2.8rem)', fontWeight: 800, color: '#FFFFFF', marginBottom: '0.75rem', letterSpacing: '-0.02em' }}>
-              {agentStoreName ? agentStoreName.toUpperCase() : 'DIRECT PURCHASE PORTAL'}
+              {agentStoreName ? agentStoreName.toUpperCase() : 'FA DIGITAL'}
             </h1>
             <p style={{ color: '#9CA3AF', fontSize: '1.02rem', maxWidth: '640px', margin: '0 auto' }}>
               {agentStoreName
@@ -408,10 +441,11 @@ export default function Buy() {
           </div>
 
           {/* Service Tabs */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', maxWidth: '600px', margin: '0 auto 2.5rem', gap: '0.5rem', backgroundColor: '#0F172A', padding: '0.35rem', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.05)' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', maxWidth: '720px', margin: '0 auto 2.5rem', gap: '0.5rem', backgroundColor: '#0F172A', padding: '0.35rem', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.05)' }}>
             {[
-              { id: 'data', label: 'Buy Data Bundles', icon: Database },
+              { id: 'data', label: 'Buy Data', icon: Database },
               { id: 'airtime', label: 'Buy Airtime', icon: Phone },
+              { id: 'voucher', label: 'Result Checkers', icon: FileText },
               { id: 'bulk', label: 'Bulk Data', icon: Users },
             ].map((srv) => {
               const isActive = activeService === srv.id;
@@ -1008,7 +1042,125 @@ export default function Buy() {
                 </div>
               )}
 
-              {/* TAB 3: BULK PURCHASE (FOR MULTIPLE RECIPIENTS / GROUPS) */}
+              {/* TAB 3: RESULT CHECKERS (WASSCE / BECE) */}
+              {activeService === 'voucher' && (
+                <div style={{ maxWidth: '560px', margin: '0 auto', backgroundColor: '#0F172A', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '20px', padding: '2rem' }}>
+                  <div style={{ textAlign: 'center', marginBottom: '1.5rem' }}>
+                    <h3 style={{ fontSize: '1.3rem', fontWeight: 800, color: '#FFFFFF', marginBottom: '0.35rem' }}>
+                      WAEC Result Checkers
+                    </h3>
+                    <p style={{ fontSize: '0.82rem', color: '#9CA3AF' }}>
+                      Buy WASSCE or BECE Result Checker PINs instantly via Paystack MoMo or Card.
+                    </p>
+                  </div>
+
+                  {paymentError && (
+                    <div style={{ marginBottom: '1rem', padding: '0.75rem 0.9rem', borderRadius: '10px', backgroundColor: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.4)', color: '#FCA5A5', fontSize: '0.82rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                      <AlertTriangle size={16} style={{ flexShrink: 0 }} />
+                      <span>{paymentError}</span>
+                    </div>
+                  )}
+
+                  <form
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      const chosen = vouchersList.find((v) => v.id === selectedVoucherId) || vouchersList[0];
+                      if (!chosen) return;
+                      const payer = payerPhone.trim();
+                      if (!payer) {
+                        setPaymentError('Please enter your Mobile Money number to pay.');
+                        return;
+                      }
+                      await processPayment({
+                        payAmount: chosen.price,
+                        deductFromPhone: payer,
+                        deliverToPhone: payer,
+                        serviceType: 'voucher',
+                        networkLabel: 'WAEC',
+                        planIdOverride: chosen.id,
+                        description: `${chosen.name} Result Checker`,
+                        broadcastInfo: {
+                          name: customerName || 'Customer',
+                          network: 'MTN',
+                          bundle: chosen.name,
+                          amountStr: `GH₵ ${chosen.price.toFixed(2)}`,
+                        },
+                      });
+                    }}
+                  >
+                    <div style={{ marginBottom: '1.25rem' }}>
+                      <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#9CA3AF', marginBottom: '0.5rem' }}>
+                        1. Select Result Checker Type
+                      </label>
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '0.65rem' }}>
+                        {vouchersList.map((v) => {
+                          const isSelected = selectedVoucherId === v.id;
+                          return (
+                            <button
+                              key={v.id}
+                              type="button"
+                              onClick={() => setSelectedVoucherId(v.id)}
+                              style={{
+                                padding: '1rem',
+                                borderRadius: '14px',
+                                border: isSelected ? '2px solid #FACC15' : '1px solid rgba(255,255,255,0.1)',
+                                backgroundColor: isSelected ? 'rgba(250, 204, 21, 0.12)' : '#030712',
+                                color: '#FFFFFF',
+                                textAlign: 'left',
+                                cursor: 'pointer',
+                                display: 'flex',
+                                justifyContent: 'space-between',
+                                alignItems: 'center',
+                                gap: '0.75rem',
+                              }}
+                            >
+                              <div>
+                                <div style={{ fontWeight: 800, fontSize: '0.92rem' }}>{v.name}</div>
+                                <div style={{ fontSize: '0.76rem', color: '#9CA3AF', marginTop: '0.2rem' }}>
+                                  {v.description} {v.available > 0 ? `(${v.available} in stock)` : ''}
+                                </div>
+                              </div>
+                              <div style={{ fontWeight: 900, fontSize: '1.05rem', color: '#FACC15', fontFamily: 'monospace', flexShrink: 0 }}>
+                                GH₵ {v.price.toFixed(2)}
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div style={{ marginBottom: '1.25rem' }}>
+                      <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: 700, color: '#FACC15', marginBottom: '0.35rem' }}>
+                        2. Your Mobile Money Number (To Deduct Payment &amp; Receive PIN)
+                      </label>
+                      <input
+                        type="tel"
+                        required
+                        placeholder="e.g. 0244123456"
+                        value={payerPhone}
+                        onChange={(e) => setPayerPhone(e.target.value)}
+                        style={{ width: '100%', height: '46px', backgroundColor: '#030712', border: '1.5px solid rgba(250,204,21,0.4)', borderRadius: '10px', padding: '0 1rem', color: '#FFFFFF', fontSize: '0.95rem', outline: 'none' }}
+                      />
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={loading}
+                      className="btn btn-primary"
+                      style={{ width: '100%', height: '48px', color: '#030712', fontSize: '0.95rem', fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}
+                    >
+                      {loading ? <Loader2 size={18} className="animate-spin" /> : (
+                        <>
+                          <CreditCard size={18} />
+                          Pay GH₵ {(vouchersList.find((v) => v.id === selectedVoucherId)?.price ?? 17.5).toFixed(2)} &amp; Get Checker PIN
+                        </>
+                      )}
+                    </button>
+                  </form>
+                </div>
+              )}
+
+              {/* TAB 4: BULK PURCHASE (FOR MULTIPLE RECIPIENTS / GROUPS) */}
               {activeService === 'bulk' && (
                 <div style={{ maxWidth: '640px', margin: '0 auto', backgroundColor: '#0F172A', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '20px', padding: '2rem' }}>
                   <div style={{ textAlign: 'center', marginBottom: '1.5rem' }}>

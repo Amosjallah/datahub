@@ -82,7 +82,6 @@ export default function Pricing() {
                     <th style={{ padding: '1.25rem 1.75rem', fontWeight: 800, color: '#FFFFFF' }}>Carrier</th>
                     <th style={{ padding: '1.25rem 1.75rem', fontWeight: 800, color: '#FFFFFF' }}>Package</th>
                     <th style={{ padding: '1.25rem 1.75rem', fontWeight: 800, color: '#FFFFFF' }}>Retail (₵)</th>
-                    <th style={{ padding: '1.25rem 1.75rem', fontWeight: 800, color: '#FFFFFF' }}>Reseller Agent (₵)</th>
                     <th style={{ padding: '1.25rem 1.75rem', fontWeight: 800, color: '#FACC15' }}>API Partner (₵)</th>
                   </tr>
                 </thead>
@@ -104,8 +103,7 @@ export default function Pricing() {
                         </span>
                       </td>
                       <td style={{ padding: '1.25rem 1.75rem', fontWeight: 700, color: '#FFFFFF' }}>{svc.name}</td>
-                      <td style={{ padding: '1.25rem 1.75rem', color: '#9CA3AF', fontFamily: 'monospace', fontWeight: 600 }}>₵{svc.retail.toFixed(2)}</td>
-                      <td style={{ padding: '1.25rem 1.75rem', color: '#FFFFFF', fontFamily: 'monospace', fontWeight: 700 }}>₵{svc.agent.toFixed(2)}</td>
+                      <td style={{ padding: '1.25rem 1.75rem', color: '#FFFFFF', fontFamily: 'monospace', fontWeight: 700 }}>₵{svc.retail.toFixed(2)}</td>
                       <td style={{ padding: '1.25rem 1.75rem', color: '#FACC15', fontFamily: 'monospace', fontWeight: 700 }}>₵{svc.api.toFixed(2)}</td>
                     </tr>
                   ))}

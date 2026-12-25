@@ -169,7 +169,7 @@ export default function Home() {
                   boxShadow: '0 0 8px #10B981',
                   marginRight: '2px'
                 }}></span>
-                LIVE · YOUR AGENT'S STORE, POWERED BY DCS
+                LIVE · FA DIGITAL — GHANA&apos;S #1 DATA &amp; AIRTIME PLATFORM
               </div>
 
               {/* H1 Heading */}
@@ -193,7 +193,7 @@ export default function Home() {
                 maxWidth: '550px',
                 marginBottom: '2rem'
               }}>
-                Open your agent&apos;s private store. Buy data bundles &amp; airtime top-ups with Mobile Money and receive in seconds across MTN, Telecel &amp; AirtelTigo.
+                Buy data bundles &amp; airtime top-ups with Mobile Money and receive in seconds across MTN, Telecel &amp; AirtelTigo.
               </p>
 
               {/* Key Values Checklist */}
@@ -237,7 +237,7 @@ export default function Home() {
                   className="btn btn-secondary"
                   style={{
                     flex: 1,
-                    minWidth: '165px',
+                    minWidth: '150px',
                     height: '46px',
                     borderRadius: '14px',
                     fontWeight: 800,
@@ -252,6 +252,27 @@ export default function Home() {
                   }}
                 >
                   📱 Buy Airtime <ArrowRight size={15} />
+                </Link>
+                <Link
+                  href="/buy?service=voucher"
+                  className="btn btn-secondary"
+                  style={{
+                    flex: 1,
+                    minWidth: '175px',
+                    height: '46px',
+                    borderRadius: '14px',
+                    fontWeight: 800,
+                    fontSize: '0.92rem',
+                    color: '#FACC15',
+                    background: 'rgba(250, 204, 21, 0.08)',
+                    border: '1px solid rgba(250, 204, 21, 0.3)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '0.45rem',
+                  }}
+                >
+                  🎓 Result Checkers <ArrowRight size={15} />
                 </Link>
               </div>
 

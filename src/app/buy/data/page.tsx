@@ -46,15 +46,15 @@ export default function BuyData() {
     const params = new URLSearchParams(window.location.search);
     const refParam = params.get('agent') || params.get('ref') || params.get('referral');
     const isPaymentRef = refParam && (refParam.startsWith('ORDER_') || refParam.startsWith('WAL_') || refParam.length > 20);
+    const payRef = params.get('reference') || params.get('trxref') || (isPaymentRef ? refParam : null);
 
     const activeRef = refParam && !isPaymentRef
       ? refParam
-      : (sessionStorage.getItem('referral_ref') || localStorage.getItem('referral_ref'));
+      : (payRef ? sessionStorage.getItem('referral_ref') : null);
 
     if (activeRef) {
       setAgentRef(activeRef);
       sessionStorage.setItem('referral_ref', activeRef);
-      localStorage.setItem('referral_ref', activeRef);
       fetch(`/api/agent/store-info?ref=${encodeURIComponent(activeRef)}`)
         .then((r) => r.json())
         .then((d) => {
@@ -62,9 +62,14 @@ export default function BuyData() {
           if (d?.custom_prices) setAgentCustomPrices(d.custom_prices);
         })
         .catch(() => {});
+    } else {
+      sessionStorage.removeItem('referral_ref');
+      localStorage.removeItem('referral_ref');
+      setAgentRef(null);
+      setAgentStoreName(null);
+      setAgentCustomPrices({});
     }
 
-    const payRef = params.get('reference') || params.get('trxref') || (isPaymentRef ? refParam : null);
     if (payRef && payRef !== 'PAYSTACK_REF') {
       setLoading(true);
       fetch(`/api/paystack/verify?reference=${encodeURIComponent(payRef)}`)
