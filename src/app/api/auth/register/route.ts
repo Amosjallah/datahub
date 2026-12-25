@@ -160,10 +160,24 @@ export async function POST(request: Request) {
       }
     }
 
+    let activeSession = data.session;
+    if (data?.user && !activeSession) {
+      try {
+        await supabase.auth.admin.updateUserById(data.user.id, { email_confirm: true });
+        const { data: signInData } = await supabase.auth.signInWithPassword({
+          email: email.trim(),
+          password,
+        });
+        if (signInData?.session) {
+          activeSession = signInData.session;
+        }
+      } catch (_) {}
+    }
+
     return NextResponse.json({
       success: true,
       user: data.user,
-      session: data.session,
+      session: activeSession,
       referralCode,
       referralLink,
       whatsappChannelUrl: assignedRole === 'agent' ? whatsappChannelUrl : undefined,
