@@ -101,15 +101,16 @@ export default function PublicLayout({ children }: PublicLayoutProps) {
           top: 'var(--topbar-height)',
           left: 0,
           right: 0,
-          backgroundColor: 'rgba(255, 255, 255, 0.95)',
+          backgroundColor: 'rgba(3, 7, 18, 0.98)',
           backdropFilter: 'blur(16px)',
-          borderBottom: '1px solid var(--color-border)',
+          WebkitBackdropFilter: 'blur(16px)',
+          borderBottom: '1px solid rgba(255, 255, 255, 0.1)',
           padding: '1.5rem',
           display: menuOpen ? 'flex' : 'none',
           flexDirection: 'column',
           gap: '0.85rem',
           zIndex: 999,
-          boxShadow: '0 15px 30px rgba(0, 0, 0, 0.05)'
+          boxShadow: '0 15px 30px rgba(0, 0, 0, 0.5)'
         }}
       >
         {navLinks.map((link) => (
@@ -118,11 +119,11 @@ export default function PublicLayout({ children }: PublicLayoutProps) {
             href={link.href}
             onClick={() => setMenuOpen(false)}
             style={{
-              color: pathname === link.href ? 'var(--color-brand-primary)' : 'var(--color-text-secondary)',
+              color: pathname === link.href ? '#FACC15' : '#E5E7EB',
               fontWeight: pathname === link.href ? '700' : '600',
               padding: '0.65rem 0.5rem',
               fontSize: '0.95rem',
-              borderBottom: '1px solid var(--color-border-subtle)',
+              borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
               textDecoration: 'none',
               display: 'block',
               transition: 'all 0.2s'
@@ -135,7 +136,7 @@ export default function PublicLayout({ children }: PublicLayoutProps) {
           <Link href="/buy" onClick={() => setMenuOpen(false)} className="btn btn-primary btn-full" style={{ borderRadius: '10px', color: '#030712', background: '#FACC15', fontWeight: 700, padding: '0.75rem', textAlign: 'center', border: 'none' }}>
             ⚡ Buy Data & Airtime (Instant Checkout)
           </Link>
-          <Link href="/login" onClick={() => setMenuOpen(false)} className="btn btn-secondary btn-full" style={{ borderRadius: '10px', fontWeight: 600, padding: '0.75rem', textAlign: 'center' }}>
+          <Link href="/login" onClick={() => setMenuOpen(false)} className="btn btn-secondary btn-full" style={{ borderRadius: '10px', fontWeight: 600, padding: '0.75rem', textAlign: 'center', color: '#FFFFFF', backgroundColor: 'rgba(255, 255, 255, 0.06)', border: '1px solid rgba(255, 255, 255, 0.2)' }}>
             Agent Portal
           </Link>
         </div>
