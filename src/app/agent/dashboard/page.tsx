@@ -78,7 +78,10 @@ export default function AgentDashboard() {
     async function loadAgentProfile() {
       if (!isSupabaseConfigured() || !supabase) return;
       try {
-        const { data: { user } } = await supabase.auth.getUser();
+        let user = (await supabase.auth.getUser()).data?.user || null;
+        if (!user) {
+          user = (await supabase.auth.getSession()).data?.session?.user || null;
+        }
         if (user) {
           setAgentUserId(user.id);
           const metaBiz = user.user_metadata?.business_name || '';
@@ -103,7 +106,17 @@ export default function AgentDashboard() {
               .substring(0, 6) || 'AGENT';
             const suffix = user.id.replace(/[^a-zA-Z0-9]/g, '').substring(0, 4).toUpperCase();
             resolvedRef = `${base}_${suffix}`;
-            await supabase
+          }
+
+          setAgentName(resolvedName);
+          setBusinessName(resolvedBiz);
+          setReferralCode(resolvedRef);
+          if (typeof window !== 'undefined') {
+            setReferralLink(`${window.location.origin}/buy?ref=${resolvedRef}`);
+          }
+
+          if (!profile?.referral_code) {
+            supabase
               .from('users')
               .upsert(
                 {
@@ -119,16 +132,6 @@ export default function AgentDashboard() {
               .then(() => null, () => null);
           }
 
-          setAgentName(resolvedName);
-          setBusinessName(resolvedBiz);
-
-          if (resolvedRef) {
-            setReferralCode(resolvedRef);
-            if (typeof window !== 'undefined') {
-              setReferralLink(`${window.location.origin}/buy?ref=${resolvedRef}`);
-            }
-          }
-
           const { data: wallet } = await supabase
             .from('wallets')
             .select('id, cached_balance')
@@ -141,6 +144,8 @@ export default function AgentDashboard() {
               setWalletBalance(Number(wallet.cached_balance) || 0);
             }
           }
+        } else if (typeof window !== 'undefined') {
+          setReferralLink('Please sign in again to load your link');
         }
       } catch (err) {
         console.warn('Could not load agent profile:', err);
