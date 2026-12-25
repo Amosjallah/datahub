@@ -145,6 +145,31 @@ export default function Login() {
     }
   };
 
+  const handleGoogleLogin = async () => {
+    if (!supabase) {
+      setErrorMsg('Google sign-in is unavailable because authentication is not configured.');
+      return;
+    }
+
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: `${window.location.origin}/auth/callback`,
+        },
+      });
+      if (error) {
+        if (/unsupported provider|provider is not enabled/i.test(error.message)) {
+          setErrorMsg('Google sign-in is not enabled yet. Enable Google under Supabase Authentication > Providers, then try again.');
+          return;
+        }
+        throw error;
+      }
+    } catch (err: any) {
+      setErrorMsg(err.message || 'Failed to initialize Google login.');
+    }
+  };
+
   const handleDemoLogin = () => {
     const emailLower = email.toLowerCase().trim();
     if (emailLower.includes('admin') || emailLower.startsWith('superadmin')) {
@@ -375,6 +400,15 @@ export default function Login() {
               ) : (
                 'Sign In to Workspace'
               )}
+            </button>
+
+            <button
+              type="button"
+              className="btn btn-secondary btn-full"
+              style={{ height: '3rem', backgroundColor: '#0F172A', borderColor: 'rgba(255,255,255,0.08)', color: '#FFFFFF', gap: '0.75rem' }}
+              onClick={handleGoogleLogin}
+            >
+              <span>🌐</span> Continue with Google
             </button>
 
             {/* Direct Guest Link */}
