@@ -84,13 +84,6 @@ export default function Login() {
 
             router.push('/agent/dashboard');
             return;
-          } else if (error) {
-            const msg = error.message || '';
-            if (/invalid login credentials|invalid_credentials/i.test(msg)) {
-              setErrorMsg('Email or password is incorrect. Please verify your agent credentials.');
-              setLoading(false);
-              return;
-            }
           }
         } catch (clientErr) {
           console.warn('Client-side sign in fallback to API route:', clientErr);
