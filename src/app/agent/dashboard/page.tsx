@@ -93,7 +93,31 @@ export default function AgentDashboard() {
 
           const resolvedName = profile?.full_name || metaName;
           const resolvedBiz = profile?.business_name || metaBiz || resolvedName;
-          const resolvedRef = profile?.referral_code || metaRef;
+          let resolvedRef = profile?.referral_code || metaRef;
+
+          if (!resolvedRef) {
+            const base = (resolvedBiz || resolvedName || 'AGENT')
+              .replace(/\s+/g, '')
+              .toUpperCase()
+              .replace(/[^A-Z0-9]/g, '')
+              .substring(0, 6) || 'AGENT';
+            const suffix = user.id.replace(/[^a-zA-Z0-9]/g, '').substring(0, 4).toUpperCase();
+            resolvedRef = `${base}_${suffix}`;
+            await supabase
+              .from('users')
+              .upsert(
+                {
+                  id: user.id,
+                  email: user.email || `${user.id}@fadigitalservice.solutions`,
+                  full_name: resolvedName,
+                  business_name: resolvedBiz,
+                  role: 'agent',
+                  referral_code: resolvedRef,
+                },
+                { onConflict: 'id' }
+              )
+              .then(() => null, () => null);
+          }
 
           setAgentName(resolvedName);
           setBusinessName(resolvedBiz);
