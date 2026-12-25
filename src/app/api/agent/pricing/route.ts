@@ -61,11 +61,43 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, message: 'agent_id and prices array are required.' }, { status: 400 });
     }
 
+    if (agent_id === 'demo-agent') {
+      return NextResponse.json({ success: false, message: 'Please sign in to your agent account to save custom prices.' }, { status: 401 });
+    }
+
     if (!isSupabaseConfigured()) {
       return NextResponse.json({ success: true, demo: true });
     }
 
     const supabase = createAdminClient();
+
+    // Ensure the agent has a row in public.users to satisfy agent_pricing_agent_id_fkey
+    const { data: existingUser } = await supabase
+      .from('users')
+      .select('id')
+      .eq('id', agent_id)
+      .maybeSingle();
+
+    if (!existingUser) {
+      const { data: authUserRes, error: authErr } = await supabase.auth.admin.getUserById(agent_id);
+      if (authErr || !authUserRes?.user) {
+        return NextResponse.json({ success: false, message: 'Agent account not found. Please sign in again.' }, { status: 404 });
+      }
+      const u = authUserRes.user;
+      const meta = u.user_metadata || {};
+      await supabase.from('users').upsert(
+        {
+          id: u.id,
+          email: u.email || `${u.id}@fadigitalservice.solutions`,
+          full_name: meta.full_name || u.email?.split('@')[0] || 'Agent',
+          phone: meta.phone || null,
+          role: 'agent',
+          business_name: meta.business_name || meta.full_name || null,
+          referral_code: meta.referral_code || null,
+        },
+        { onConflict: 'id' }
+      );
+    }
 
     // Validate no price below base cost
     const basePriceMap: Record<string, number> = {};
