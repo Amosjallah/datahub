@@ -121,19 +121,14 @@ function RegisterInner() {
         await supabase.auth.setSession(result.session);
       }
 
-      // If registered as an agent, show the agent referral link card immediately
-      if (isAgentMode && result.referralCode) {
-        sessionStorage.removeItem('referral_ref');
-        const refLink = `${window.location.origin}/buy?ref=${result.referralCode}`;
-        setAgentRegisteredData({
-          referralCode: result.referralCode,
-          referralLink: refLink,
-          phone: phone.trim(),
-        });
+      // Redirect immediately to the appropriate dashboard after registration
+      sessionStorage.removeItem('referral_ref');
+      if (isAgentMode) {
+        setSuccessMsg('Agent account created! Redirecting to your Agent Dashboard...');
+        setTimeout(() => router.push('/agent/dashboard'), 1200);
       } else {
-        sessionStorage.removeItem('referral_ref');
         setSuccessMsg('Account created! Redirecting to dashboard...');
-        setTimeout(() => router.push('/dashboard'), 2000);
+        setTimeout(() => router.push('/dashboard'), 1200);
       }
     } catch (err: any) {
       if (err.message?.includes('Failed to fetch') || err.message?.includes('network')) {
