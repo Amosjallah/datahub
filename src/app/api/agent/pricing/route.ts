@@ -85,10 +85,11 @@ export async function POST(request: Request) {
       }
       const u = authUserRes.user;
       const meta = u.user_metadata || {};
-      await supabase.from('users').upsert(
+      const userEmail = u.email || `${u.id}@fadigitalservice.solutions`;
+      const { error: upsertErr } = await supabase.from('users').upsert(
         {
           id: u.id,
-          email: u.email || `${u.id}@fadigitalservice.solutions`,
+          email: userEmail,
           full_name: meta.full_name || u.email?.split('@')[0] || 'Agent',
           phone: meta.phone || null,
           role: 'agent',
@@ -97,6 +98,24 @@ export async function POST(request: Request) {
         },
         { onConflict: 'id' }
       );
+      if (upsertErr) {
+        // Fallback: retry with minimal core columns or unique fallback email if email collided
+        const { error: fallbackErr } = await supabase.from('users').upsert(
+          {
+            id: u.id,
+            email: `${u.id}@fadigitalservice.solutions`,
+            full_name: meta.full_name || u.email?.split('@')[0] || 'Agent',
+            role: 'agent',
+          },
+          { onConflict: 'id' }
+        );
+        if (fallbackErr) {
+          return NextResponse.json(
+            { success: false, message: `Could not sync agent profile: ${fallbackErr.message}` },
+            { status: 500 }
+          );
+        }
+      }
     }
 
     // Validate no price below base cost
