@@ -316,11 +316,20 @@ async function executeFulfillment(
           .maybeSingle();
 
         if (agent) {
-          const { data: agentWallet } = await supabase
+          let { data: agentWallet } = await supabase
             .from('wallets')
             .select('id, cached_balance')
             .eq('user_id', agent.id)
             .maybeSingle();
+
+          if (!agentWallet) {
+            const { data: createdWallet } = await supabase
+              .from('wallets')
+              .insert({ user_id: agent.id, currency: 'GHS', cached_balance: 0 })
+              .select('id, cached_balance')
+              .maybeSingle();
+            agentWallet = createdWallet || null;
+          }
 
           if (agentWallet) {
             const commissionAmount = Math.max(0.20, Number((amountInGHS * 0.05).toFixed(2)));
