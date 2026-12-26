@@ -312,7 +312,7 @@ async function executeFulfillment(
         const { data: agent } = await supabase
           .from('users')
           .select('id, full_name, email')
-          .eq('referral_code', refCode)
+          .ilike('referral_code', String(refCode).trim())
           .maybeSingle();
 
         if (agent) {
