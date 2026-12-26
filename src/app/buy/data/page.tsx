@@ -303,13 +303,42 @@ export default function BuyData() {
             <span style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)' }}>Verified Reseller</span>
           </div>
         )}
-        <div style={{ marginBottom: '1.5rem' }}>
+        <div style={{ marginBottom: '1.25rem' }}>
           <h1 style={{ fontSize: '1.5rem', fontWeight: 800, marginBottom: '0.25rem', color: 'var(--color-text-primary)' }}>
-            🌐 {agentStoreName ? `${agentStoreName} — Buy Data Bundle` : 'Buy Data Bundle Instantly'}
+            🌐 {agentStoreName ? `${agentStoreName} — Buy Data & Airtime` : 'Buy Data & Airtime Instantly'}
           </h1>
           <p style={{ color: 'var(--color-text-muted)', fontSize: '0.875rem' }}>
             Direct checkout enabled. Pay instantly with MTN MoMo, Telecel Cash, AT Money, or card — no wallet pre-funding required.
           </p>
+          <div style={{ display: 'flex', gap: '0.5rem', marginTop: '1rem' }}>
+            <span
+              style={{
+                padding: '0.5rem 1rem',
+                borderRadius: '10px',
+                background: 'var(--color-brand-primary)',
+                color: '#030712',
+                fontWeight: 800,
+                fontSize: '0.82rem',
+              }}
+            >
+              📶 Data Bundles
+            </span>
+            <Link
+              href="/buy/airtime"
+              style={{
+                padding: '0.5rem 1rem',
+                borderRadius: '10px',
+                background: 'var(--color-bg-elevated)',
+                border: '1px solid var(--color-border)',
+                color: 'var(--color-text-primary)',
+                fontWeight: 700,
+                fontSize: '0.82rem',
+                textDecoration: 'none',
+              }}
+            >
+              📱 Airtime Top-Up &rarr;
+            </Link>
+          </div>
         </div>
 
         {message && (
