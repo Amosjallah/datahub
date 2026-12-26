@@ -71,12 +71,22 @@ export async function POST(request: Request) {
 
     const supabase = createAdminClient();
 
-    // Ensure the agent has a row in public.users to satisfy agent_pricing_agent_id_fkey
+    // Ensure the agent has a row in public.users (with referral_code) to satisfy agent_pricing_agent_id_fkey & store-info lookup
     const { data: existingUser } = await supabase
       .from('users')
-      .select('id')
+      .select('id, referral_code, business_name, full_name')
       .eq('id', agent_id)
       .maybeSingle();
+
+    const makeFallbackRef = (nameOrBiz: string, uid: string) => {
+      const base = (nameOrBiz || 'AGENT')
+        .replace(/\s+/g, '')
+        .toUpperCase()
+        .replace(/[^A-Z0-9]/g, '')
+        .substring(0, 6) || 'AGENT';
+      const suffix = uid.replace(/[^a-zA-Z0-9]/g, '').substring(0, 4).toUpperCase();
+      return `${base}_${suffix}`;
+    };
 
     if (!existingUser) {
       const { data: authUserRes, error: authErr } = await supabase.auth.admin.getUserById(agent_id);
@@ -86,6 +96,8 @@ export async function POST(request: Request) {
       const u = authUserRes.user;
       const meta = u.user_metadata || {};
       const userEmail = u.email || `${u.id}@fadigitalservice.solutions`;
+      const resolvedBiz = meta.business_name || meta.full_name || u.email?.split('@')[0] || 'Agent';
+      const resolvedRef = meta.referral_code || makeFallbackRef(resolvedBiz, u.id);
       const { error: upsertErr } = await supabase.from('users').upsert(
         {
           id: u.id,
@@ -93,19 +105,19 @@ export async function POST(request: Request) {
           full_name: meta.full_name || u.email?.split('@')[0] || 'Agent',
           phone: meta.phone || null,
           role: 'agent',
-          business_name: meta.business_name || meta.full_name || null,
-          referral_code: meta.referral_code || null,
+          business_name: resolvedBiz,
+          referral_code: resolvedRef,
         },
         { onConflict: 'id' }
       );
       if (upsertErr) {
-        // Fallback: retry with minimal core columns or unique fallback email if email collided
         const { error: fallbackErr } = await supabase.from('users').upsert(
           {
             id: u.id,
             email: `${u.id}@fadigitalservice.solutions`,
             full_name: meta.full_name || u.email?.split('@')[0] || 'Agent',
             role: 'agent',
+            referral_code: resolvedRef,
           },
           { onConflict: 'id' }
         );
@@ -116,6 +128,9 @@ export async function POST(request: Request) {
           );
         }
       }
+    } else if (!existingUser.referral_code) {
+      const resolvedRef = makeFallbackRef(existingUser.business_name || existingUser.full_name || 'AGENT', existingUser.id);
+      await supabase.from('users').update({ referral_code: resolvedRef }).eq('id', existingUser.id);
     }
 
     // Validate no price below base cost
