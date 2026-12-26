@@ -1,22 +1,53 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import AppLayout from '@/components/AppLayout';
 import ProviderIcon from '@/components/ProviderIcon';
 import { Search } from 'lucide-react';
+import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 
 export default function AgentSales() {
   const [search, setSearch] = useState('');
-  const sales: Array<{ id: string; customer: string; service: string; retail: string; agent: string; margin: string; status: string; date: string }> = [];
+  const [businessName, setBusinessName] = useState('Agent');
+  const [sales, setSales] = useState<Array<{ id: string; customer: string; service: string; retail: string; agent: string; margin: string; status: string; date: string }>>([]);
+
+  useEffect(() => {
+    async function loadSales() {
+      if (!isSupabaseConfigured() || !supabase) return;
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) return;
+        const res = await fetch(`/api/agent/withdrawals?userId=${encodeURIComponent(user.id)}`);
+        const data = await res.json();
+        if (data?.success) {
+          if (data.businessName) setBusinessName(data.businessName);
+          const rows = (data.transactions || [])
+            .filter((t: any) => t.type === 'commission')
+            .map((t: any) => ({
+              id: String(t.reference || t.id).replace(/^COMM_/, ''),
+              customer: 'Storefront Customer',
+              service: t.description || 'Data / Airtime Order',
+              retail: '—',
+              agent: '—',
+              margin: `+GH₵${Math.abs(Number(t.amount || 0)).toFixed(2)}`,
+              status: 'success',
+              date: new Date(t.created_at).toLocaleDateString('en-GH'),
+            }));
+          setSales(rows);
+        }
+      } catch {}
+    }
+    loadSales();
+  }, []);
 
   const filtered = sales.filter(s => 
-    s.id.includes(search) || 
-    s.customer.includes(search) || 
+    s.id.toLowerCase().includes(search.toLowerCase()) || 
+    s.customer.toLowerCase().includes(search.toLowerCase()) || 
     s.service.toLowerCase().includes(search.toLowerCase())
   );
 
   return (
-    <AppLayout userName="Agent" userRole="agent">
+    <AppLayout userName={businessName} userRole="agent">
       <div className="animate-fade-up">
         {/* Header */}
         <div style={{ marginBottom: '2rem' }}>
