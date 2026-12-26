@@ -157,6 +157,16 @@ export default function AgentDashboard() {
             if (commTx && commTx.length > 0) {
               const totalComm = commTx.reduce((sum, tx) => sum + Number(tx.amount || 0), 0);
               setCommissionEarned(totalComm);
+              setRecentSales(
+                commTx.map((tx) => ({
+                  id: String(tx.reference || '').replace(/^COMM_/, '') || 'ORDER',
+                  customer: 'Storefront Customer',
+                  service: tx.description || `Commission (+GH₵${Number(tx.amount || 0).toFixed(2)})`,
+                  amount: `+GH₵${Number(tx.amount || 0).toFixed(2)}`,
+                  status: 'success' as const,
+                  date: tx.created_at ? new Date(tx.created_at).toLocaleDateString('en-GH', { day: '2-digit', month: 'short' }) : 'Recent',
+                }))
+              );
             }
           }
 

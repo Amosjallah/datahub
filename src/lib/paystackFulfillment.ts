@@ -2,6 +2,7 @@ import { paystackService } from '@/lib/paystack';
 import { WalletService } from '@/services/WalletService';
 import { createAdminClient, isSupabaseConfigured } from '@/lib/supabase';
 import { dispatchTelecomService } from '@/lib/dispatcher';
+import { dataServices } from '@/lib/servicesData';
 
 const walletService = new WalletService();
 
@@ -332,7 +333,18 @@ async function executeFulfillment(
           }
 
           if (agentWallet) {
-            const commissionAmount = Math.max(0.20, Number((amountInGHS * 0.05).toFixed(2)));
+            let commissionAmount = Math.max(0.20, Number((amountInGHS * 0.05).toFixed(2)));
+            if (serviceType === 'data') {
+              const normCap = String(capacity || '').replace(/\D/g, '');
+              const matchedSvc = dataServices.find(
+                (s) =>
+                  (planId && s.id.toUpperCase() === String(planId).toUpperCase()) ||
+                  (s.network.toLowerCase() === String(network || '').toLowerCase() && normCap && s.capacity === normCap)
+              );
+              if (matchedSvc && amountInGHS > matchedSvc.agent_price) {
+                commissionAmount = Number((amountInGHS - matchedSvc.agent_price).toFixed(2));
+              }
+            }
             await walletService.credit({
               walletId: agentWallet.id,
               amount: commissionAmount,
