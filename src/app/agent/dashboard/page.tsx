@@ -71,6 +71,8 @@ export default function AgentDashboard() {
   const [agentUserId, setAgentUserId] = useState<string | null>(null);
   const [agentWalletId, setAgentWalletId] = useState<string | null>(null);
   const [walletBalance, setWalletBalance] = useState<number>(0);
+  const [commissionEarned, setCommissionEarned] = useState<number>(0);
+  const [activeReferralsCount, setActiveReferralsCount] = useState<number>(0);
   const [recentSales, setRecentSales] = useState<SaleItem[]>([]);
 
   // Fetch agent's real referral code, business name & wallet balance if logged in
@@ -142,6 +144,53 @@ export default function AgentDashboard() {
             setAgentWalletId(wallet.id);
             if (wallet.cached_balance !== undefined) {
               setWalletBalance(Number(wallet.cached_balance) || 0);
+            }
+
+            // Load real commission earnings from wallet_transactions
+            const { data: commTx } = await supabase
+              .from('wallet_transactions')
+              .select('amount, reference, description, created_at')
+              .eq('wallet_id', wallet.id)
+              .eq('type', 'commission')
+              .order('created_at', { ascending: false });
+
+            if (commTx && commTx.length > 0) {
+              const totalComm = commTx.reduce((sum, tx) => sum + Number(tx.amount || 0), 0);
+              setCommissionEarned(totalComm);
+            }
+          }
+
+          // Load real referral orders for this agent
+          const { data: refOrders } = await supabase
+            .from('referral_orders')
+            .select('order_reference, order_amount, commission_amount, status, created_at')
+            .eq('agent_id', user.id)
+            .order('created_at', { ascending: false })
+            .limit(20);
+
+          if (refOrders && refOrders.length > 0) {
+            const totalOrderComm = refOrders.reduce((sum, o) => sum + Number(o.commission_amount || 0), 0);
+            setCommissionEarned((prev) => (prev > 0 ? prev : totalOrderComm));
+            setRecentSales(
+              refOrders.map((o) => ({
+                id: o.order_reference || 'REF_ORD',
+                customer: 'Storefront Customer',
+                service: `Order (Comm: +GH₵${Number(o.commission_amount || 0).toFixed(2)})`,
+                amount: `GH₵${Number(o.order_amount || 0).toFixed(2)}`,
+                status: 'success' as const,
+                date: o.created_at ? new Date(o.created_at).toLocaleDateString('en-GH', { day: '2-digit', month: 'short' }) : 'Recent',
+              }))
+            );
+          }
+
+          // Load active referrals count
+          if (resolvedRef) {
+            const { count } = await supabase
+              .from('users')
+              .select('id', { count: 'exact', head: true })
+              .eq('referred_by', resolvedRef);
+            if (typeof count === 'number') {
+              setActiveReferralsCount(count);
             }
           }
         } else if (typeof window !== 'undefined') {
@@ -641,7 +690,7 @@ export default function AgentDashboard() {
                 Commission earned
               </div>
               <div style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--color-text-primary)', margin: '0.15rem 0', fontFamily: 'monospace' }}>
-                GH₵0.00
+                GH₵{commissionEarned.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </div>
               <div style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)', display: 'flex', alignItems: 'center', gap: '0.25rem', fontWeight: 500 }}>
                 <TrendingUp size={12} /> 0% vs last month
@@ -677,7 +726,7 @@ export default function AgentDashboard() {
                 Active referrals
               </div>
               <div style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--color-text-primary)', margin: '0.15rem 0', fontFamily: 'monospace' }}>
-                0
+                {activeReferralsCount}
               </div>
               <div style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)', display: 'flex', alignItems: 'center', gap: '0.25rem', fontWeight: 500 }}>
                 <TrendingUp size={12} /> 0 this month
