@@ -918,14 +918,19 @@ export default function AgentDashboard() {
                           <input
                             type="number"
                             min="1"
-                            step="0.5"
+                            step="0.01"
                             placeholder="e.g. 20.00"
                             className="form-input"
-                            value={singleAmount}
+                            value={singleRetail || ''}
                             onChange={(e) => {
-                              const v = parseFloat(e.target.value) || 0;
-                              setSingleAmount(v * 0.97); // 3% wholesale discount
-                              setSingleRetail(v);
+                              const v = parseFloat(e.target.value);
+                              if (Number.isNaN(v)) {
+                                setSingleRetail(0);
+                                setSingleAmount(0);
+                              } else {
+                                setSingleRetail(v);
+                                setSingleAmount(Number((v * 0.97).toFixed(2))); // 3% wholesale discount
+                              }
                             }}
                             style={{ width: '100%', fontSize: '0.85rem' }}
                           />

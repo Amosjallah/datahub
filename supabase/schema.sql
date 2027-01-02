@@ -202,3 +202,24 @@ BEGIN
     CREATE POLICY "Allow public update transaction_records" ON public.transaction_records FOR UPDATE USING (true);
   END IF;
 END $$;
+
+-- =====================================================================
+-- 9. Developer / Partner API Keys Table (Email-verified onboarding)
+-- =====================================================================
+CREATE TABLE IF NOT EXISTS public.api_keys (
+  id TEXT PRIMARY KEY,
+  user_id UUID REFERENCES public.users(id) ON DELETE SET NULL,
+  business_name TEXT NOT NULL,
+  email TEXT NOT NULL,
+  phone TEXT NOT NULL,
+  key TEXT UNIQUE,
+  status TEXT NOT NULL DEFAULT 'pending_verification' CHECK (status IN ('pending_verification', 'active', 'revoked')),
+  verification_token TEXT UNIQUE,
+  email_verified BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  verified_at TIMESTAMPTZ,
+  last_used_at TIMESTAMPTZ
+);
+
+CREATE INDEX IF NOT EXISTS idx_api_keys_email ON public.api_keys(email);
+CREATE INDEX IF NOT EXISTS idx_api_keys_token ON public.api_keys(verification_token);

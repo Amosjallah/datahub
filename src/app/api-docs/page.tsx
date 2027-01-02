@@ -132,6 +132,26 @@ export default function ApiDocs() {
           </p>
 
           <div style={{ display: 'flex', justifyContent: 'center', gap: '1rem', marginTop: '1.5rem', flexWrap: 'wrap' }}>
+            <Link
+              href="/api-keys"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.5rem',
+                padding: '0.8rem 1.6rem',
+                background: '#FACC15',
+                color: '#030712',
+                borderRadius: '12px',
+                fontSize: '0.95rem',
+                fontWeight: 800,
+                textDecoration: 'none',
+              }}
+            >
+              Generate API Key <ArrowRight size={16} />
+            </Link>
+          </div>
+
+          <div style={{ display: 'flex', justifyContent: 'center', gap: '1rem', marginTop: '1.25rem', flexWrap: 'wrap' }}>
             <span style={{ padding: '0.4rem 1rem', background: 'rgba(250, 204, 21, 0.1)', color: '#FACC15', borderRadius: '20px', fontSize: '0.82rem', fontWeight: 700 }}>
               MTN · Telecel · AirtelTigo
             </span>
@@ -166,7 +186,11 @@ export default function ApiDocs() {
               <h2 style={{ fontSize: '1.45rem', fontWeight: 800, color: '#FFFFFF', margin: 0 }}>API Key Authentication</h2>
             </div>
             <p style={{ fontSize: '0.92rem', lineHeight: '1.65', color: '#9CA3AF', marginBottom: '1.25rem' }}>
-              Authenticate your requests by including your secret API key in the <code style={{ color: '#FACC15' }}>Authorization: Bearer &lt;API_KEY&gt;</code> or <code style={{ color: '#FACC15' }}>x-api-key: &lt;API_KEY&gt;</code> HTTP header.
+              Authenticate your requests by including your secret API key in the <code style={{ color: '#FACC15' }}>Authorization: Bearer &lt;API_KEY&gt;</code> or <code style={{ color: '#FACC15' }}>x-api-key: &lt;API_KEY&gt;</code> HTTP header. Don&apos;t have one yet?{' '}
+              <Link href="/api-keys" style={{ color: '#FACC15', fontWeight: 700, textDecoration: 'underline' }}>
+                Generate your API key
+              </Link>
+              .
             </p>
             
             <div style={{ background: '#030712', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px', overflow: 'hidden' }}>

@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { 
   LayoutDashboard, Globe, FileText, History, Users, User, LifeBuoy, TrendingUp, Menu, Bell, Wallet,
-  UserCheck, MessageSquare, FileCode, Settings, ChevronDown, Database, Key, DollarSign
+  UserCheck, MessageSquare, FileCode, Settings, ChevronDown, Database, Key, KeyRound, DollarSign
 } from 'lucide-react';
 import Logo from './Logo';
 import LiveChatWidget from './LiveChatWidget';
@@ -62,6 +62,7 @@ export default function AppLayout({ children, userRole = 'customer', userName = 
     { href: '/admin/users', label: 'Users', icon: Users },
     { href: '/admin/agents', label: 'Reseller Agents', icon: UserCheck },
     { href: '/admin/api-users', label: 'API Access Requests', icon: Key },
+    { href: '/admin/api-keys', label: 'API Keys', icon: KeyRound },
     { href: '/admin/transactions', label: 'Transactions', icon: History },
     { href: '/admin/wallets', label: 'Wallets', icon: Wallet },
     { href: '/admin/pricing', label: 'Services & pricing', icon: FileText },
