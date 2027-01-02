@@ -188,8 +188,15 @@ async function executeFulfillment(
     }
   }
 
-  // 4. Guest / Direct Telecom Service Order Path
-  const targetRecipient = recipientPhone || payerPhone;
+  // 4. Guest / Direct Telecom Service Order Path (Single or Bulk Multi-Recipient)
+  const bulkRecipients: string[] = Array.isArray(metadata.recipients)
+    ? metadata.recipients
+        .map((r: any) => String(r || '').replace(/\D/g, '').trim())
+        .filter((r: string) => r.length >= 9)
+    : [];
+  const isBulkOrder = bulkRecipients.length > 1;
+  const targetRecipient = isBulkOrder ? bulkRecipients[0] : (recipientPhone || payerPhone);
+  const storedRecipientLabel = isBulkOrder ? bulkRecipients.join(', ') : targetRecipient;
   if (!targetRecipient) {
     throw new Error('Recipient phone number is required to fulfill order.');
   }
@@ -203,9 +210,9 @@ async function executeFulfillment(
         .from('transaction_records')
         .insert({
           user_id: metadata.userId || null,
-          service_id: `PAYSTACK_${serviceType.toUpperCase()}`,
+          service_id: isBulkOrder ? `PAYSTACK_BULK_${serviceType.toUpperCase()}` : `PAYSTACK_${serviceType.toUpperCase()}`,
           amount: amountInGHS,
-          recipient: targetRecipient,
+          recipient: storedRecipientLabel,
           status: 'processing',
           provider_reference: reference,
         })
@@ -264,27 +271,107 @@ async function executeFulfillment(
     }
   }
 
-  // 5. Dispatch service to recipient via universal telecom dispatcher
-  const dispatchResult = await dispatchTelecomService({
-    recipient: targetRecipient,
-    amount: amountInGHS,
-    serviceType: serviceType as any,
-    network,
-    reference,
-    planId,
-    capacity,
-  });
+  // 5. Dispatch service to recipient(s) via universal telecom dispatcher
+  let dispatchResult: {
+    success: boolean;
+    status: string;
+    message: string;
+    providerReference: string;
+  };
+  let failedBulkRecipients: string[] = [];
+  let succeededBulkCount = 0;
+  let perRecipientAmount = amountInGHS;
+
+  if (isBulkOrder) {
+    perRecipientAmount = Number((amountInGHS / bulkRecipients.length).toFixed(2));
+    const providerRefs: string[] = [];
+    const failedMessages: string[] = [];
+    let allConfirmedSuccess = true;
+
+    for (let i = 0; i < bulkRecipients.length; i++) {
+      const singlePhone = bulkRecipients[i];
+      const itemRef = `${reference}_${i + 1}`;
+      try {
+        const res = await dispatchTelecomService({
+          recipient: singlePhone,
+          amount: perRecipientAmount,
+          serviceType: serviceType as any,
+          network,
+          reference: itemRef,
+          planId,
+          capacity,
+        });
+
+        if (res.success) {
+          succeededBulkCount++;
+          providerRefs.push(res.providerReference || itemRef);
+          if (res.status !== 'success') {
+            allConfirmedSuccess = false;
+          }
+        } else {
+          failedBulkRecipients.push(singlePhone);
+          failedMessages.push(`${singlePhone}: ${res.message || 'failed'}`);
+        }
+      } catch (itemErr: any) {
+        failedBulkRecipients.push(singlePhone);
+        failedMessages.push(`${singlePhone}: ${itemErr?.message || 'exception'}`);
+      }
+    }
+
+    const allSucceeded = succeededBulkCount === bulkRecipients.length;
+    const anySucceeded = succeededBulkCount > 0;
+    const summaryMessage = allSucceeded
+      ? `Bulk order completed! All ${succeededBulkCount} of ${bulkRecipients.length} recipients (${bulkRecipients.join(', ')}) were submitted to XpressPortal.`
+      : anySucceeded
+      ? `Partial bulk dispatch: ${succeededBulkCount} of ${bulkRecipients.length} recipients succeeded. Failed: ${failedMessages.join('; ')}.`
+      : `Bulk delivery failed for all ${bulkRecipients.length} recipients. ${failedMessages.join('; ')}.`;
+
+    dispatchResult = {
+      success: anySucceeded,
+      status: allSucceeded && allConfirmedSuccess ? 'success' : (anySucceeded ? 'processing' : 'failed'),
+      message: summaryMessage,
+      providerReference: providerRefs.length > 0 ? providerRefs.join(',') : reference,
+    };
+  } else {
+    dispatchResult = await dispatchTelecomService({
+      recipient: targetRecipient,
+      amount: amountInGHS,
+      serviceType: serviceType as any,
+      network,
+      reference,
+      planId,
+      capacity,
+    });
+  }
 
   const finalProviderRef = dispatchResult.providerReference || reference;
 
-  // 6. Handle Dispatch Success
+  // 6. Handle Dispatch Success (full or partial for bulk orders)
   if (dispatchResult.success) {
+    let partialRefundNote = '';
+    if (isBulkOrder && failedBulkRecipients.length > 0) {
+      const partialRefundAmount = Number((failedBulkRecipients.length * perRecipientAmount).toFixed(2));
+      try {
+        const refundRes = await paystackService.refundTransaction({
+          reference,
+          amountInPesewas: Math.round(partialRefundAmount * 100),
+          reason: `Partial auto-refund: ${failedBulkRecipients.length} of ${bulkRecipients.length} bulk recipients failed (${failedBulkRecipients.join(', ')})`,
+        });
+        partialRefundNote = refundRes.status
+          ? ` | Partial refund GH₵${partialRefundAmount.toFixed(2)} for failed: ${failedBulkRecipients.join(', ')}`
+          : ` | Partial refund queued (GH₵${partialRefundAmount.toFixed(2)}) for failed: ${failedBulkRecipients.join(', ')}`;
+      } catch (partialErr: any) {
+        partialRefundNote = ` | Partial refund pending for failed: ${failedBulkRecipients.join(', ')}`;
+        console.warn(`[Paystack Fulfillment] Partial refund warning for ${reference}:`, partialErr?.message);
+      }
+    }
+
     const finalStatus = dispatchResult.status === 'success' ? 'success' : 'processing';
     // Preserve Paystack reference at the start so subsequent verify/webhook calls always match this order
     const storedProviderRef =
-      finalProviderRef && finalProviderRef !== reference
+      (finalProviderRef && finalProviderRef !== reference
         ? `${reference} | ${finalProviderRef}`
-        : reference;
+        : reference) + partialRefundNote;
 
     if (isSupabaseConfigured()) {
       try {
@@ -341,8 +428,12 @@ async function executeFulfillment(
                   (planId && s.id.toUpperCase() === String(planId).toUpperCase()) ||
                   (s.network.toLowerCase() === String(network || '').toLowerCase() && normCap && s.capacity === normCap)
               );
-              if (matchedSvc && amountInGHS > matchedSvc.agent_price) {
-                commissionAmount = Number((amountInGHS - matchedSvc.agent_price).toFixed(2));
+              if (matchedSvc) {
+                const totalAgentCost = matchedSvc.agent_price * (isBulkOrder ? succeededBulkCount : 1);
+                const grossOrderAmount = isBulkOrder ? succeededBulkCount * perRecipientAmount : amountInGHS;
+                if (grossOrderAmount > totalAgentCost) {
+                  commissionAmount = Number((grossOrderAmount - totalAgentCost).toFixed(2));
+                }
               }
             }
             await walletService.credit({
@@ -374,12 +465,12 @@ async function executeFulfillment(
       success: true,
       orderDispatched: true,
       status: finalStatus === 'success' ? 'delivered' : 'processing',
-      message: dispatchResult.message,
+      message: `${dispatchResult.message}${partialRefundNote}`,
       amount: amountInGHS,
       reference,
       providerReference: finalProviderRef,
       payerPhone,
-      recipientPhone: targetRecipient,
+      recipientPhone: storedRecipientLabel,
     };
   }
 

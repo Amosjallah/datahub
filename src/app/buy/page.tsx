@@ -199,6 +199,7 @@ export default function Buy() {
     buyFor = 'self',
     accountNum = undefined,
     recipientCount = 1,
+    recipients,
   }: {
     payAmount: number;
     deductFromPhone: string;
@@ -211,6 +212,7 @@ export default function Buy() {
     buyFor?: 'self' | 'others';
     accountNum?: string;
     recipientCount?: number;
+    recipients?: string[];
   }) => {
     resetStatus();
     setLoading(true);
@@ -237,8 +239,9 @@ export default function Buy() {
           service: serviceType,
           network: targetNet,
           planId: planIdOverride || (serviceType === 'data' ? (selectedPackage?.id || bulkPackage?.id) : undefined),
-          capacity: serviceType === 'data' ? (selectedPackage?.capacity || bulkPackage?.capacity) : undefined,
+          capacity: serviceType === 'data' ? (recipients && recipients.length > 0 ? bulkPackage?.capacity : (selectedPackage?.capacity || bulkPackage?.capacity)) : undefined,
           recipientCount,
+          recipients: recipients && recipients.length > 0 ? recipients : undefined,
           referral_code: agentRef || undefined,
           callbackUrl: `${window.location.origin}/buy${serviceType === 'airtime' ? '?service=airtime' : ''}`,
         }),
@@ -370,10 +373,12 @@ export default function Buy() {
     await processPayment({
       payAmount: totalCost,
       deductFromPhone: payer,
-      deliverToPhone: rawNumbers[0], // primary recipient, full list recorded in description
+      deliverToPhone: rawNumbers[0],
       buyFor: 'others',
       networkLabel: net,
+      planIdOverride: bulkPackage.id,
       recipientCount: rawNumbers.length,
+      recipients: rawNumbers,
       description: `Bulk purchase of ${bulkPackage.capacity} for ${rawNumbers.length} recipients. Total GH₵ ${totalCost.toFixed(2)}. Deducted from ${payer}.`,
       broadcastInfo: {
         name: customerName || 'Corporate Client',

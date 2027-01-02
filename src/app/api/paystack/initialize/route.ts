@@ -28,6 +28,7 @@ export async function POST(request: Request) {
       referral_code,
       referralCode,
       recipientCount,
+      recipients,
     } = body;
 
     const numAmount = Number(amount);
@@ -39,7 +40,19 @@ export async function POST(request: Request) {
     }
 
     const effectivePayerPhone = (payer_phone || payerPhone || phone || '').trim();
-    const effectiveRecipientPhone = (recipient_phone || recipientPhone || account_number || accountNumber || phone || '').trim();
+    const rawRecipients = Array.isArray(recipients)
+      ? recipients.map((r: any) => String(r || '').replace(/\D/g, '').trim()).filter((r: string) => r.length >= 9)
+      : [];
+    const effectiveRecipientPhone = (
+      rawRecipients[0] ||
+      recipient_phone ||
+      recipientPhone ||
+      account_number ||
+      accountNumber ||
+      phone ||
+      ''
+    ).trim();
+    const effectiveRecipientCount = rawRecipients.length > 0 ? rawRecipients.length : (Number(recipientCount) || 1);
 
     if (!effectivePayerPhone && !email) {
       return NextResponse.json(
@@ -61,7 +74,7 @@ export async function POST(request: Request) {
         amount: numAmount,
         capacity,
         planId,
-        recipientCount: Number(recipientCount) || 1,
+        recipientCount: effectiveRecipientCount,
       });
 
       if (!preCheck.ok) {
@@ -95,6 +108,8 @@ export async function POST(request: Request) {
         phone: effectivePayerPhone,
         payer_phone: effectivePayerPhone,
         recipient_phone: effectiveRecipientPhone,
+        recipients: rawRecipients.length > 1 ? rawRecipients : undefined,
+        recipient_count: effectiveRecipientCount,
         buy_for: buy_for || 'self',
         account_number: account_number || accountNumber || null,
         referral_code: assignedRefCode,
